@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b4f8a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>✈️🌊 Sky &amp; Submarine 3D (2P)</title>
+<link rel="icon" href="data:,">
+<link rel="manifest" href="manifest.json" id="mf">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+html,body{margin:0;height:100%;overflow:hidden;font-family:"Noto Sans Thai","Segoe UI",Tahoma,system-ui,sans-serif;color:#fff;touch-action:manipulation;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+body{background:#0a3d6e}
+#bg{position:fixed;inset:0;z-index:0;background:linear-gradient(180deg,#4fc3ff 0%,#8fdcff 38%,#1f7fd1 52%,#0a4f96 70%,#04264a 100%)}
+.cloud{position:absolute;background:#fff;border-radius:50px;opacity:.92;filter:drop-shadow(0 4px 6px rgba(0,40,90,.15));animation:drift linear infinite}
+.cloud:before,.cloud:after{content:"";position:absolute;background:#fff;border-radius:50%}
+.cloud:before{width:55%;height:170%;left:14%;top:-75%}.cloud:after{width:40%;height:130%;left:52%;top:-50%}
+.c1{width:110px;height:30px;top:9%;animation-duration:38s}.c2{width:70px;height:22px;top:20%;animation-duration:27s;animation-delay:-9s;opacity:.8}.c3{width:90px;height:26px;top:30%;animation-duration:45s;animation-delay:-20s}
+@keyframes drift{from{left:-160px}to{left:110%}}
+.sun{position:absolute;right:8%;top:5%;width:64px;height:64px;border-radius:50%;background:radial-gradient(circle,#fff7b0 0%,#ffd84a 55%,rgba(255,200,60,0) 72%);box-shadow:0 0 40px 14px rgba(255,220,90,.45)}
+.wave{position:absolute;left:-10%;width:120%;height:70px;border-radius:45%;animation:roll 7s ease-in-out infinite alternate}
+.w1{top:44%;background:rgba(120,210,255,.55)}.w2{top:46%;background:rgba(30,130,215,.7);animation-duration:9s;animation-direction:alternate-reverse}.w3{top:48%;background:#0d63ad}
+@keyframes roll{from{transform:translateX(-3%) rotate(-1deg)}to{transform:translateX(3%) rotate(1deg)}}
+.bub{position:absolute;bottom:-30px;border-radius:50%;border:2px solid rgba(255,255,255,.55);background:rgba(255,255,255,.12);animation:rise linear infinite}
+@keyframes rise{from{transform:translateY(0)}to{transform:translateY(-60vh)}}
+#wrap{position:relative;z-index:2;height:100%;display:flex;flex-direction:column;align-items:center;padding:calc(10px + env(safe-area-inset-top)) 14px calc(10px + env(safe-area-inset-bottom))}
+header{text-align:center;flex:0 0 auto;margin-bottom:8px}
+h1{margin:0;font-size:clamp(24px,6.4vw,44px);font-weight:900;line-height:1.15;text-shadow:0 3px 0 #0a3d6e,0 6px 16px rgba(0,0,0,.45)}
+h1 .s{color:#ffe14d}
+.sub{font-size:clamp(13px,3.4vw,19px);font-weight:800;margin-top:3px;text-shadow:0 2px 6px rgba(0,0,0,.5)}
+.sub small{display:block;font-size:.82em;opacity:.9;font-weight:700}
+#cards{flex:1 1 auto;width:100%;max-width:1100px;display:flex;flex-direction:column;gap:12px;min-height:0}
+.card{flex:1 1 0;min-height:0;position:relative;display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:26px;text-decoration:none;color:#fff;border:4px solid rgba(255,255,255,.85);box-shadow:0 10px 0 rgba(0,0,0,.25),0 16px 30px rgba(0,0,0,.35);overflow:hidden;transition:transform .12s}
+.card:active{transform:scale(.97) translateY(4px)}
+#sky{background:linear-gradient(135deg,#7fd4ff 0%,#2f9df0 55%,#1769c2 100%)}
+#sub{background:linear-gradient(135deg,#0e6fb8 0%,#064a86 55%,#02284d 100%)}
+.art{flex:0 0 auto;width:clamp(96px,26vw,190px);height:auto;filter:drop-shadow(0 6px 8px rgba(0,0,0,.35))}
+#sky .art{animation:fly 3.2s ease-in-out infinite}
+#sub .art{animation:bob 3.6s ease-in-out infinite}
+@keyframes fly{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-9px) rotate(2deg)}}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(1deg)}50%{transform:translateY(7px) rotate(-1.5deg)}}
+.txt{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:6px}
+.nm{font-size:clamp(22px,6vw,38px);font-weight:900;line-height:1.1;text-shadow:0 2px 6px rgba(0,0,0,.45)}
+.en{font-size:clamp(12px,3vw,17px);font-weight:800;opacity:.95}
+.badges{display:flex;flex-wrap:wrap;gap:5px}
+.badges span{background:rgba(255,255,255,.92);color:#0b3d6e;font-size:clamp(11px,2.7vw,14px);font-weight:800;border-radius:999px;padding:3px 9px;white-space:nowrap}
+#sub .badges span{color:#04345f}
+.go{align-self:flex-start;margin-top:2px;background:#ffd23c;color:#5a3500;font-weight:900;font-size:clamp(15px,3.8vw,21px);border-radius:999px;padding:7px 18px;box-shadow:0 4px 0 #c48f00}
+#sub .go{background:#3ee0c8;color:#023c36;box-shadow:0 4px 0 #1a9c8a}
+footer{flex:0 0 auto;font-size:12px;font-weight:700;opacity:.9;margin-top:7px;text-align:center;text-shadow:0 1px 4px #0008}
+@media (orientation:landscape){
+ #wrap{padding-top:calc(6px + env(safe-area-inset-top))}
+ header{margin-bottom:6px} h1{font-size:clamp(22px,4.6vh,40px)} .sub{font-size:clamp(12px,2.6vh,17px)} .sub small{display:inline;margin-left:6px}
+ #cards{flex-direction:row;gap:16px}
+ .card{flex-direction:column;justify-content:center;text-align:center;padding:10px 12px}
+ .card .txt{align-items:center}.badges{justify-content:center}.go{align-self:center}
+ .art{width:clamp(90px,30vh,200px)}
+ footer{margin-top:5px}
+}
+@media (orientation:landscape) and (max-height:380px){ .art{width:clamp(70px,24vh,120px)} .badges span{font-size:11px;padding:2px 7px} }
+</style>
+</head>
+<body>
+<div id="bg" aria-hidden="true">
+ <div class="sun"></div>
+ <div class="cloud c1"></div><div class="cloud c2"></div><div class="cloud c3"></div>
+ <div class="wave w1"></div><div class="wave w2"></div><div class="wave w3"></div>
+ <i class="bub" style="left:8%;width:14px;height:14px;animation-duration:9s"></i>
+ <i class="bub" style="left:22%;width:9px;height:9px;animation-duration:7s;animation-delay:-3s"></i>
+ <i class="bub" style="left:48%;width:18px;height:18px;animation-duration:11s;animation-delay:-5s"></i>
+ <i class="bub" style="left:70%;width:11px;height:11px;animation-duration:8s;animation-delay:-2s"></i>
+ <i class="bub" style="left:88%;width:15px;height:15px;animation-duration:10s;animation-delay:-6s"></i>
+</div>
+<div id="wrap">
+ <header>
+  <h1>✈️🌊 Sky <span class="s">&amp;</span> Submarine 3D <span class="s">(2P)</span></h1>
+  <div class="sub">เลือกเกมที่อยากเล่นเลย! · Choose your game!<small>แตะการ์ดใหญ่ ๆ เพื่อเริ่มเล่น · Tap a big card to play</small></div>
+ </header>
+ <main id="cards">
+  <a class="card" id="sky" href="sky.html" aria-label="เครื่องบิน Sky Explorer and Combat 3D">
+   <svg class="art" viewBox="0 0 200 120" aria-hidden="true">
+    <ellipse cx="100" cy="104" rx="70" ry="7" fill="rgba(0,30,70,.18)"/>
+    <path d="M20 62 Q18 50 34 50 L150 48 Q186 48 190 60 Q186 72 150 72 L34 72 Q18 72 20 62Z" fill="#ffffff" stroke="#1d4f86" stroke-width="3"/>
+    <path d="M150 48 Q186 48 190 60 Q186 72 150 72Z" fill="#ff5a5a"/>
+    <path d="M36 52 L22 18 L40 18 L62 52Z" fill="#ffd23c" stroke="#1d4f86" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M92 58 L60 20 L80 20 L122 58Z" fill="#e8f4ff" stroke="#1d4f86" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M92 64 L66 100 L86 100 L122 64Z" fill="#cfe6fb" stroke="#1d4f86" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M168 52 L178 60 L168 68Z" fill="#9fd8ff" stroke="#1d4f86" stroke-width="2"/>
+    <g fill="#3aa0e6" stroke="#1d4f86" stroke-width="2"><circle cx="70" cy="60" r="4.5"/><circle cx="86" cy="60" r="4.5"/><circle cx="102" cy="60" r="4.5"/><circle cx="118" cy="60" r="4.5"/><circle cx="134" cy="60" r="4.5"/><circle cx="150" cy="60" r="4.5"/></g>
+    <g transform="translate(190 60)"><ellipse cx="8" cy="0" rx="3" ry="20" fill="rgba(255,255,255,.75)"/><rect x="5" y="-3" width="6" height="6" rx="2" fill="#333"/></g>
+   </svg>
+   <div class="txt">
+    <div class="nm">✈️ เครื่องบิน</div>
+    <div class="en">Sky Explorer &amp; Combat 3D</div>
+    <div class="badges"><span>🚶 เดินในห้องโดยสาร</span><span>🌍 10 สนามบินทั่วโลก</span><span>☢️ โหมดรบ &amp; นิวเคลียร์</span><span>🎓 คนเล่นมือใหม่</span><span>1P/2P/ออนไลน์</span></div>
+    <div class="go">▶ เล่นเกมเครื่องบิน</div>
+   </div>
+  </a>
+  <a class="card" id="sub" href="sub.html" aria-label="เรือดำน้ำ Submarine Explorer and Combat 3D">
+   <svg class="art" viewBox="0 0 200 120" aria-hidden="true">
+    <path d="M96 40 L96 16 L124 16 L124 22 L110 22 L110 40Z" fill="#ffd23c" stroke="#062a4a" stroke-width="3" stroke-linejoin="round"/>
+    <circle cx="118" cy="12" r="3" fill="#fff"/>
+    <ellipse cx="100" cy="106" rx="72" ry="6" fill="rgba(0,10,30,.25)"/>
+    <path d="M78 40 L128 40 L134 52 L72 52Z" fill="#ffcf33" stroke="#062a4a" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M18 74 Q18 52 48 52 L150 52 Q186 54 188 74 Q186 94 150 96 L48 96 Q18 96 18 74Z" fill="#ffd83d" stroke="#062a4a" stroke-width="3"/>
+    <path d="M30 56 L18 44 L30 70Z" fill="#f2b705" stroke="#062a4a" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M30 92 L18 104 L30 78Z" fill="#f2b705" stroke="#062a4a" stroke-width="3" stroke-linejoin="round"/>
+    <g fill="#7fe3ff" stroke="#062a4a" stroke-width="3"><circle cx="62" cy="74" r="9"/><circle cx="92" cy="74" r="9"/><circle cx="122" cy="74" r="9"/></g>
+    <circle cx="160" cy="74" r="11" fill="#bff3ff" stroke="#062a4a" stroke-width="3"/>
+    <path d="M186 62 L198 74 L186 86" fill="none" stroke="#bff3ff" stroke-width="4" stroke-linecap="round" opacity=".9"/>
+    <g fill="#062a4a"><circle cx="50" cy="88" r="2.5"/><circle cx="70" cy="89" r="2.5"/><circle cx="90" cy="89" r="2.5"/><circle cx="110" cy="89" r="2.5"/><circle cx="130" cy="89" r="2.5"/></g>
+   </svg>
+   <div class="txt">
+    <div class="nm">🌊 เรือดำน้ำ</div>
+    <div class="en">Submarine Explorer &amp; Combat 3D</div>
+    <div class="badges"><span>🤿 ลงว่ายน้ำสำรวจ</span><span>🌊 5 มหาสมุทร</span><span>⚔️ สงครามใต้น้ำ</span><span>🎓 คนเล่นมือใหม่</span><span>1P/2P/ออนไลน์</span></div>
+    <div class="go">▶ เล่นเกมเรือดำน้ำ</div>
+   </div>
+  </a>
+ </main>
+ <footer>เล่นได้ 1 คน · 2 คนจอเดียว · ออนไลน์ 2–4 คน · ติดตั้งแล้วเล่นออฟไลน์ได้ทั้ง 2 เกม</footer>
+</div>
+<script>
+(function () {
+  // ?game=sky / ?game=sub deep links jump straight into that game, keeping ?room=CODE (and any other params)
+  var q = new URLSearchParams(location.search), g = (q.get('game') || '').toLowerCase();
+  if (g === 'sky' || g === 'sub' || g === 'submarine' || g === 'plane') {
+    q.delete('game');
+    var rest = q.toString();
+    location.replace('./' + (g === 'sky' || g === 'plane' ? 'sky' : 'sub') + '.html' + (rest ? '?' + rest : '') + location.hash);
+    return;
+  }
+  // keep ?room=CODE on the card links, and if only ?room= is given, let the player pick which game the room belongs to
+  var room = q.get('room');
+  if (room) {
+    var suffix = '?' + q.toString();
+    document.getElementById('sky').href = 'sky.html' + suffix;
+    document.getElementById('sub').href = 'sub.html' + suffix;
+    document.querySelector('.sub').innerHTML = '🔑 มีรหัสห้อง <b>' + room.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4) + '</b> · เลือกเกมของห้องนี้ · Pick the room\'s game';
+  }
+  ['gesturestart', 'gesturechange'].forEach(function (t) { document.addEventListener(t, function (e) { e.preventDefault(); }, { passive: false }); });
+  var last = 0;
+  document.addEventListener('touchend', function (e) { var n = Date.now(); if (n - last < 300) e.preventDefault(); last = n; }, { passive: false });
+  if (location.protocol !== 'file:') { if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(function () {}); }
+  else { var mf = document.getElementById('mf'); if (mf) mf.remove(); }
+})();
+</script>
+</body>
+</html>
