@@ -1,7 +1,7 @@
 // Sky & Submarine 3D (2P) combined PWA: cache-first, refreshed in the background.
 // Each page is cached under its own path (ignoreSearch), so sky.html / sub.html / index.html never overwrite each other
 // and ?room=CODE links still resolve offline.
-const CACHE = 'fairable-sky-and-submarine-2p-v4';
+const CACHE = 'fairable-sky-and-submarine-2p-v5';
 const PREFIX = 'fairable-sky-and-submarine-2p-';
 const FILES = ['./', './index.html', './sky.html', './sub.html', './manifest.json', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())));
