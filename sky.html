@@ -35,7 +35,21 @@ input{font-family:inherit}
 .seg button{flex:1;background:none;border-radius:9px;padding:7px 2px;font-weight:800;font-size:13px;color:#9fb8d0;white-space:nowrap}
 .seg button.on{background:#2476d8;color:#fff}
 #who button.on[data-w="0"]{background:#0288d1}#who button.on[data-w="1"]{background:#d63b3b}
-#panel{overflow-y:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch}#grid{flex:1;min-height:170px;overflow-y:auto;overflow-x:hidden;touch-action:pan-y;-webkit-overflow-scrolling:touch;padding:2px;scrollbar-width:thin}
+/* VG-22: #panel never scrolls; only the aircraft/pilot/map list (#grid, inside #mScroll) scrolls, so the action footer stays pinned on screen */
+#panel{overflow:hidden;touch-action:pan-y;gap:5px}
+#panel>*{flex:0 0 auto}
+#mScroll{flex:1 1 0;min-height:0;overflow-y:auto;overflow-x:hidden;touch-action:pan-y;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;display:flex;flex-direction:column;scrollbar-width:thin}
+#grid{flex:0 0 auto;min-height:0;overflow:visible;padding:2px}
+#panel #pvpMenu{flex:0 0 auto}
+#airName{margin:1px 2px!important;font-size:12px!important}#airName input{padding:3px 8px!important}
+#bTut{padding:6px 6px;font-size:16px}#bTut small{font-size:10.5px}
+#panel .big{padding:9px 6px}#panel .sm{padding:8px 3px}
+#hubSwMenu.hubSwInline{padding:3px 14px}
+@media (max-height:720px) and (orientation:portrait){#panel{height:66%}#stat{bottom:calc(66% + 6px)}#modes button{padding:4px 3px}#modes button b{font-size:18px}.seg button{padding:5px 2px}#panel{gap:4px}}
+body.land #panel{gap:4px;padding:5px 9px}body.land #bTut{padding:4px 4px;font-size:14.5px}body.land #bTut small{display:none}
+body.land #panel .big{padding:6px 4px}body.land #panel .sm{padding:5px 2px}body.land .seg button{padding:4px 2px}
+@media (max-height:380px) and (orientation:landscape){#modes button{padding:2px 3px}#airName{font-size:11px!important}#airName input{padding:2px 6px!important}}
+.bt[data-b=deck]{display:none;left:8px;bottom:calc(var(--o) + 234px);width:146px;height:44px;font-size:15px;background:rgba(230,160,20,.95);color:#1b1b1b;border-color:#fff3c4}
 .gr{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:6px}
 .gh{font-size:12.5px;font-weight:900;margin:5px 2px 5px;color:#ffd35c}
 .card{background:#18324d;border:2.5px solid transparent;border-radius:12px;padding:3px 3px 5px;font-size:11.5px;font-weight:800;line-height:1.2;position:relative;min-height:62px;touch-action:pan-y}
@@ -196,7 +210,7 @@ body.land .pane:not(.cabin) .bt[data-b=ej],body.split .pane:not(.cabin) .bt[data
     <div class="seg" id="tabs"><button data-t="ac">✈️ เครื่อง</button><button data-t="pl">🧑‍✈️ ตัวละคร</button><button data-t="map">🗺️ แมพ</button><button data-t="opt">⚙️ ตั้งค่า</button></div>
     <div class="seg" id="who"><button data-w="0">🔵 P1 เลือก</button><button data-w="1">🔴 P2 เลือก</button></div>
     <div class="hidden" id="rjMsg"></div>
-    <div id="grid"></div>
+    <div id="mScroll"><div id="grid"></div></div>
     <div class="hidden" id="rjRow"><button class="sm" id="rjBtn"></button><button class="sm" id="rjClear" aria-label="ล้างห้องเก่า">✕</button></div>
     <div class="row"><button class="big" id="b1p">🤖 เล่น 1 คน + AI</button><button class="big" id="b2p" style="background:#c2410c">👫 2 คนจอเดียว</button></div>
     <div class="row"><button class="sm or" id="bMake">🌐 สร้างห้องออนไลน์</button><button class="sm or" id="bJoin">🔑 ใส่รหัสห้อง</button></div>
@@ -737,19 +751,19 @@ BUILD.push(
 // biome: g green, t tropic, s sand, w snow.  blob: [x, z, radius, biome].  bump: [x, z, radius, height, sharpness]
 const MAPS = [
   { n: 'ทั่วโลก World Tour', e: 'All World Airports', em: '🌍', sky: [0x2a82e4, 0xc4e7ff], fog: [3000, 8200], hemi: [0xffffff, 0x9aa88a, 2.1], sun: [0xfff3d8, 2.5, 0.5, 0.9, 0.35], water: 0x2e8fc4,
-    d: '10 เมืองจริงทั่วโลก + เรือบรรทุกเครื่องบิน',
+    d: '10 เมืองจริงทั่วโลก + เรือบรรทุกเครื่องบิน · ระยะบินใกล้ กลาง ไกล ไม่เท่ากัน',
     sites: [
-      ['BKK', 'กรุงเทพ สุวรรณภูมิ', 'Bangkok', '🇹🇭', 3000, 1750, 0, 't', [560, 0, 5, 7, 30, 120], [['temple', -560, 60, 120], ['chedi', -560, -230, 60]]],
-      ['HND', 'โตเกียว ฮาเนดะ', 'Tokyo', '🇯🇵', 3950, -1700, 0, 'g', [540, 0, 5, 7, 30, 130], [['tokyotower', -500, 330, 70], ['pagoda', -480, -120, 50]]],
-      ['JFK', 'นิวยอร์ก', 'New York', '🇺🇸', -3300, -1250, 0, 'g', [560, -60, 6, 8, 60, 230], [['liberty', 1080, 420, 75]]],
-      ['CDG', 'ปารีส', 'Paris', '🇫🇷', 500, -600, 1, 'g', [0, 540, 8, 4, 18, 40], [['eiffel', -180, -560, 100], ['arc', 120, -560, 45]]],
-      ['LHR', 'ลอนดอน', 'London', '🇬🇧', -800, -2050, 0, 'g', [540, 0, 4, 7, 20, 60], [['bigben', -500, 60, 60], ['towerbridge', -560, -330, 120], ['eye', -500, 260, 80]]],
-      ['DXB', 'ดูไบ', 'Dubai', '🇦🇪', 2350, -350, 1, 's', [-60, 550, 7, 4, 50, 170], [['burj', 160, -580, 80], ['palm', -260, -560, 60]]],
-      ['CAI', 'ไคโร', 'Cairo', '🇪🇬', 900, 1650, 0, 's', [540, 60, 4, 6, 14, 34], [['pyramids', -640, 0, 230]]],
-      ['SYD', 'ซิดนีย์', 'Sydney', '🇦🇺', 3500, 3850, 1, 'g', [40, 540, 7, 4, 30, 140], [['opera', -330, -590, 90], ['harbour', 330, -640, 150]]],
-      ['GIG', 'รีโอเดจาเนโร', 'Rio', '🇧🇷', -2200, 2700, 0, 't', [540, -80, 4, 6, 20, 80], [['christ', -700, -260, 26, 320]]],
-      ['KEF', 'เรคยาวิก ขั้วโลก', 'Reykjavik', '🇮🇸', -1500, -3850, 1, 'w', [40, 520, 6, 2, 8, 14], [['aurora', 0, -900, 10], ['igloos', -260, -520, 80]]],
-      ['CVN', 'เรือบรรทุกเครื่องบิน', 'Aircraft Carrier', '⚓', -1750, 350, 0, 'cv'],
+      ['BKK', 'กรุงเทพ สุวรรณภูมิ', 'Bangkok', '🇹🇭', 3100, 2600, 0, 't', [560, 0, 5, 7, 30, 120], [['temple', -560, 60, 120], ['chedi', -560, -230, 60]]],
+      ['HND', 'โตเกียว ฮาเนดะ', 'Tokyo', '🇯🇵', 1500, -750, 0, 'g', [540, 0, 5, 7, 30, 130], [['tokyotower', -500, 330, 70], ['pagoda', -480, -120, 50]]],
+      ['JFK', 'นิวยอร์ก', 'New York', '🇺🇸', -3750, -3750, 0, 'g', [560, -60, 6, 8, 60, 230], [['liberty', 1080, 420, 75]]],
+      ['CDG', 'ปารีส', 'Paris', '🇫🇷', -250, 250, 1, 'g', [0, 540, 8, 4, 18, 40], [['eiffel', -180, -560, 100], ['arc', 120, -560, 45]]],
+      ['LHR', 'ลอนดอน', 'London', '🇬🇧', -750, -1750, 0, 'g', [540, 0, 4, 7, 20, 60], [['bigben', -500, 60, 60], ['towerbridge', -560, -330, 120], ['eye', -500, 260, 80]]],
+      ['DXB', 'ดูไบ', 'Dubai', '🇦🇪', 1250, 3250, 1, 's', [-60, 550, 7, 4, 50, 170], [['burj', 160, -580, 80], ['palm', -260, -560, 60]]],
+      ['CAI', 'ไคโร', 'Cairo', '🇪🇬', 3100, 1650, 0, 's', [540, 60, 4, 6, 14, 34], [['pyramids', -640, 0, 230]]],
+      ['SYD', 'ซิดนีย์', 'Sydney', '🇦🇺', 4000, 2150, 1, 'g', [40, 540, 7, 4, 30, 140], [['opera', -330, -590, 90], ['harbour', 330, -640, 150]]],
+      ['GIG', 'รีโอเดจาเนโร', 'Rio', '🇧🇷', -3500, 3250, 0, 't', [540, -80, 4, 6, 20, 80], [['christ', -700, -260, 26, 320]]],
+      ['KEF', 'เรคยาวิก ขั้วโลก', 'Reykjavik', '🇮🇸', 3250, -3500, 1, 'w', [40, 520, 6, 2, 8, 14], [['aurora', 0, -900, 10], ['igloos', -260, -520, 80]]],
+      ['CVN', 'เรือบรรทุกเครื่องบิน', 'Aircraft Carrier', '⚓', -500, 3750, 0, 'cv'],
     ],
     forts: [['ฐานขั้วโลกเหนือ', 1900, -3350, 'w'], ['ฐานซาฮารา', -650, 950, 's'], ['ฐานแอนตาร์กติกา', 700, 4050, 'w'], ['ฐานเกาะแปซิฟิก', -4150, 1200, 't']],
     ships: [[-2500, -400], [1900, 2900], [-700, 2600]],
@@ -1421,7 +1435,7 @@ function makePane(i) {
   d.innerHTML = '<div class="ins"><div class="ah"><div class="w"><i style="top:58px;width:18px"></i><i style="top:46px;width:28px"></i><i style="top:81px;width:18px"></i></div><div class="f"></div></div><div><div class="ig"><div>ALT<b data-v="alt"></b></div><div>SPD<b data-v="spd"></b></div><div>HDG<b data-v="hdg"></b></div><div>VSI<b data-v="vsi"></b></div><div>THR<b data-v="thr"></b></div><div>FUEL<span class="fb"><u></u></span></div></div><div class="hp"><u></u><span></span></div></div></div>' +
     '<canvas class="map" width="168" height="168"></canvas><div class="tb"><button data-a="cam">🎥</button>' + (i ? '<button data-a="nav">🎯</button><button data-a="flip" class="flip">🔄 หมุนจอ P2</button>' : '<button data-a="pause">⏸</button><button data-a="nav">🎯</button><button data-a="mute">🔊</button>') + '</div>' +
     '<div class="nv"><div class="g"><i>▲</i><span></span></div><div class="s"></div><div class="am"></div><div class="key">🔑 กุญแจนักบิน</div></div><div class="net"></div><div class="warn"></div><div class="msg"></div><div class="pops"></div><div class="cap"><u></u><span>🚩 กำลังยึดฐาน...</span></div><div class="red"></div><div class="joy"><div class="k"></div></div>' +
-    '<button class="bt fl" data-b="up"></button><button class="bt fl" data-b="dn"></button><button class="bt wp" data-b="fire">🔫<br><small>ยิง</small></button><button class="bt wp fl" data-b="mis">🚀<br><small>มิสไซล์</small></button><button class="bt fl" data-b="boost">⚡<br><small>บูสต์</small></button><button class="bt wp fl" data-b="flare">✨<br><small>แฟลร์</small></button><button class="bt wp fl nk" data-b="nuke">☢️ นิวเคลียร์</button><button class="bt ft" data-b="jump">⤴️<br><small>กระโดด</small></button><button class="bt go" data-b="exit"></button><button class="bt us" data-b="use"></button><button class="bt cb" data-b="cab"></button><button class="bt cb" data-b="seat"></button><button class="bt cb" data-b="hi">👋 ทักทายผู้โดยสาร</button><button class="bt cb" data-b="ej"></button><div class="apb">🤖 ออโต้ไพลอตกำลังบิน</div>' +
+    '<button class="bt fl" data-b="up"></button><button class="bt fl" data-b="dn"></button><button class="bt wp" data-b="fire">🔫<br><small>ยิง</small></button><button class="bt wp fl" data-b="mis">🚀<br><small>มิสไซล์</small></button><button class="bt fl" data-b="boost">⚡<br><small>บูสต์</small></button><button class="bt wp fl" data-b="flare">✨<br><small>แฟลร์</small></button><button class="bt wp fl nk" data-b="nuke">☢️ นิวเคลียร์</button><button class="bt ft" data-b="jump">⤴️<br><small>กระโดด</small></button><button class="bt go" data-b="exit"></button><button class="bt us" data-b="use"></button><button class="bt cb" data-b="cab"></button><button class="bt cb" data-b="seat"></button><button class="bt cb" data-b="deck"></button><button class="bt cb" data-b="hi">👋 ทักทายผู้โดยสาร</button><button class="bt cb" data-b="ej"></button><div class="apb">🤖 ออโต้ไพลอตกำลังบิน</div>' +
     '<div class="shop hidden"><h3></h3><div class="sc"></div><div class="it"></div><button class="cl" data-a="shopx">✕ ออกจากร้าน</button></div><div class="bm hidden"><canvas width="640" height="640"></canvas><button data-a="mapx">✕</button><p>แตะสนามบินที่อยากไป</p></div>';
   $('play').appendChild(d); const q = (s) => d.querySelector(s), v = {}; d.querySelectorAll('[data-v]').forEach((e) => { v[e.dataset.v] = e; });
   const P = { i, d, v, w: q('.ah .w'), fuel: q('.fb u'), fb: q('.fb'), hp: q('.hp'), hpu: q('.hp u'), hpt: q('.hp span'), g: q('.nv .g'), ga: q('.nv .g i'), gt: q('.nv .g span'), s: q('.nv .s'), am: q('.nv .am'), warn: q('.warn'), msg: q('.msg'), pops: q('.pops'), cap: q('.cap'), capu: q('.cap u'), red: q('.red'), joy: q('.joy'), k: q('.joy .k'), net: q('.net'), map: q('.map'), mx: q('.map').getContext('2d'), shop: q('.shop'), bm: q('.bm'), bmc: q('.bm canvas'), J: { on: false, ox: 0, oy: 0, x: 0, y: 0 }, B: {}, bt: {} };
@@ -1442,12 +1456,12 @@ function clearInput() { for (const id of Array.from(ptrs.keys())) relPtr(id); fo
 window.addEventListener('pointermove', (e) => { const r = ptrs.get(e.pointerId); if (!r) return; e.preventDefault(); const l = toLocal(r.P, e.clientX, e.clientY); if (r.j) joyMove(r.P, l.x, l.y); else if (r.look) { const p = locals()[r.P.i]; if (p) { if (p.inCabin) { if (p.sit >= 0) p.slk = clamp((p.slk || 0) - (l.x - r.x) * 0.012, -2.2, 2.2); else { p.ccy = wrapA(p.ccy + (l.x - r.x) * 0.0075); p.camP = clamp(p.camP + (l.y - r.y) * 0.006, -0.5, 1.0); } } else if (p.foot) { p.camYaw = wrapA(p.camYaw + (l.x - r.x) * 0.0075); p.camP = clamp(p.camP + (l.y - r.y) * 0.006, -0.5, 1.0); } else { p.lkx = clamp((p.lkx || 0) + (l.x - r.x) * 0.009, -2.6, 2.6); p.lkT = 1.2; } } r.x = l.x; r.y = l.y; } }, { passive: false });
 for (const n of ['pointerup', 'pointercancel']) window.addEventListener(n, (e) => relPtr(e.pointerId)); window.addEventListener('blur', clearInput);
 for (const n of ['gesturestart', 'gesturechange', 'gestureend', 'contextmenu', 'dblclick', 'selectstart']) document.addEventListener(n, (e) => e.preventDefault(), { passive: false });
-document.addEventListener('touchmove', (e) => { if (e.touches.length > 1 || !(e.target.closest && e.target.closest('#grid,.box,.it'))) e.preventDefault(); }, { passive: false }); let lastTE = 0; document.addEventListener('touchend', (e) => { const n = Date.now(); if (n - lastTE < 320 && !(e.target.closest && e.target.closest('input,#grid,#menu,.box'))) e.preventDefault(); lastTE = n; }, { passive: false }); document.addEventListener('wheel', (e) => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
+document.addEventListener('touchmove', (e) => { if (e.touches.length > 1 || !(e.target.closest && e.target.closest('#grid,#mScroll,.box,.it'))) e.preventDefault(); }, { passive: false }); let lastTE = 0; document.addEventListener('touchend', (e) => { const n = Date.now(); if (n - lastTE < 320 && !(e.target.closest && e.target.closest('input,#grid,#menu,.box'))) e.preventDefault(); lastTE = n; }, { passive: false }); document.addEventListener('wheel', (e) => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
 const KM = [{ l: ['KeyA'], r: ['KeyD'], u: ['KeyW'], d: ['KeyS'], up: ['KeyR'], dn: ['KeyF'], fire: ['Space'], boost: ['ShiftLeft'], jump: ['KeyC'], mis: 'KeyE', nuke: 'KeyX', flare: 'KeyZ', exit: 'KeyQ', use: 'KeyG', cab: 'KeyB', seat: 'KeyT', hi: 'KeyH', ej: 'KeyJ', cam: 'KeyV' }, { l: ['ArrowLeft'], r: ['ArrowRight'], u: ['ArrowUp'], d: ['ArrowDown'], up: ['PageUp', 'KeyO'], dn: ['PageDown', 'KeyL'], fire: ['Enter', 'Slash'], boost: ['ShiftRight'], jump: ['KeyM'], mis: 'Period', nuke: 'Comma', flare: 'KeyN', exit: 'KeyP', use: 'KeyI', cab: 'KeyK', cam: 'KeyU' }];
 window.addEventListener('keydown', (e) => { if (e.target.tagName === 'INPUT') return; if (G.state === 'play') e.preventDefault(); if (e.repeat) return; keys[e.code] = true; if (G.state !== 'play') return; audioInit(); if (e.code === 'Escape') { if (PANES[0].big) PANES[0].big = false; else pause(!G.paused); return; } KM.forEach((K, i) => { if (i && !isSplit()) return; for (const n of ['mis', 'nuke', 'flare', 'exit', 'use', 'cab', 'seat', 'hi', 'ej']) if (K[n] === e.code) tapBtn(PANES[i], n); if (K.cam === e.code) paneAct(PANES[i], 'cam'); }); });
 window.addEventListener('keyup', (e) => { keys[e.code] = false; });
 function readInput(p, i) { const P = PANES[i], K = KM[i], solo = !isSplit(), k = (n) => K[n].some((c) => keys[c]) || (solo && KM[1][n].some((c) => keys[c])) ? 1 : 0; const I = p.in; I.x = clamp(P.J.x + k('r') - k('l'), -1, 1); I.y = clamp(P.J.y + k('u') - k('d'), -1, 1); I.up = P.B.up || k('up'); I.dn = P.B.dn || k('dn'); I.fire = P.B.fire || k('fire'); I.boost = P.B.boost || k('boost'); I.jump = P.B.jump || k('jump') || (p.foot && k('up')); if (G.paused || p.shop || P.big) { Object.assign(I, noIn()); } }
-function tapBtn(P, n) { const p = locals()[P.i]; if (!p || G.paused || p.dead > 0) return; if (n === 'mis') fireMissile(p); else if (n === 'nuke') dropNuke(p); else if (n === 'flare') { if (armed()) flare(p); } else if (n === 'exit') { if (p.inCabin) leaveCabin(p); else if (p.foot) board(p); else exitCraft(p); } else if (n === 'use') doUse(p); else if (n === 'cab') enterCabin(p); else if (n === 'seat') cabSeat(p); else if (n === 'hi') cabGreet(p); else if (n === 'ej') { if (p.inCabin) cabinExit(p); else eject(p); } }
+function tapBtn(P, n) { const p = locals()[P.i]; if (!p || G.paused || p.dead > 0) return; if (n === 'mis') fireMissile(p); else if (n === 'nuke') dropNuke(p); else if (n === 'flare') { if (armed()) flare(p); } else if (n === 'exit') { if (p.inCabin) leaveCabin(p); else if (p.foot) board(p); else exitCraft(p); } else if (n === 'use') doUse(p); else if (n === 'cab') enterCabin(p); else if (n === 'seat') cabSeat(p); else if (n === 'hi') cabGreet(p); else if (n === 'deck') cabDeck(p); else if (n === 'ej') { if (p.inCabin) cabinExit(p); else eject(p); } }
 function paneAct(P, a) { const p = locals()[P.i]; if (a === 'pause') pause(true); else if (a === 'mute') { muted = !muted; try { localStorage.setItem('skyexp_mute', muted ? '1' : '0'); } catch (e) {} if (master) master.gain.value = muted ? 0 : 0.55; muteUI(); } else if (a === 'flip') { G.flipP2 = !G.flipP2; clearInput(); document.body.classList.toggle('p2flip', G.flipP2); } else if (!p) return; else if (a === 'cam') { if (p.foot) p.far = !p.far; else p.cock = !p.cock; p.camOk = false; } else if (a === 'nav') { p.nav = (p.nav + 1) % (W.sites.length + 1); const t = navOf(p); say(p, p.nav ? '🎯 นำทางไป ' + W.sites[p.nav - 1].fl + ' ' + W.sites[p.nav - 1].code : '🎯 นำทางอัตโนมัติ', 1.4); sfx.click(); } else if (a === 'shopx') { p.shop = null; sfx.click(); } else if (a === 'map') { P.big = !P.big; clearInput(); sfx.click(); } else if (a === 'mapx') { P.big = false; } }
 function muteUI() { document.querySelectorAll('[data-a=mute]').forEach((b) => { b.textContent = muted ? '🔇' : '🔊'; }); }
 function bigTap(P, e) { const c = P.bmc, l = toLocal(P, e.clientX, e.clientY), b = P.bm, x = (l.x - b.offsetLeft - c.offsetLeft) / c.offsetWidth * 2 - 1, z = (l.y - b.offsetTop - c.offsetTop) / c.offsetHeight * 2 - 1; let s = null, d = 0.13; for (const q of W.sites) { const k = Math.hypot(q.x / 5400 - x, q.z / 5400 - z); if (k < d) { d = k; s = q; } } const p = locals()[P.i]; if (s && p) { p.nav = s.i + 1; P.big = false; sfx.lock(); say(p, '🎯 ไป ' + s.fl + ' ' + s.n + ' (' + s.code + ')', 1.8, 'ok'); } }
@@ -1483,6 +1497,7 @@ function hud(P, p) {
   bc.style.display = !p.foot && !cb && alive ? 'block' : 'none'; setT(bc, '🚶 เดินในเครื่อง');
   be.style.display = alive && (fly || (cb && !p.gnd) || (cb && p.gnd && p.spd < 9)) ? 'block' : 'none'; setT(be, cb ? (p.gnd ? '🚪 ลงจากเครื่อง' : '🪂 กระโดดร่ม') : '🪂 ดีดตัว');
   bs.style.display = cb ? 'block' : 'none'; setT(bs, p.sit >= 0 ? '🧍 ลุกขึ้น' : '💺 นั่งดูวิว'); bh.style.display = cb && !(p.sit >= 0) ? 'block' : 'none';
+  const bd = P.bt.deck; if (bd) { const dd = cb && isDoubleDeck(p); bd.style.display = dd ? 'block' : 'none'; if (dd) setT(bd, cabDeckOf(p, cabOf(p).L) === 2 ? '🪜 ลงชั้น 1' : '🪜 ขึ้นชั้น 2'); }
   const apb = P.apb || (P.apb = d.querySelector('.apb')); apb.style.display = (cb && !p.gnd) || (p.foot && p.chute) ? 'block' : 'none'; setT(apb, p.foot && p.chute ? '🪂 ร่มชูชีพกำลังลอยลง' : '🤖 ออโต้ไพลอตกำลังบิน'); if (cb) P.bt.jump.style.display = p.sit >= 0 ? 'none' : ''; P.bt.nuke.style.display = !f && ar && mxNk(p) ? '' : 'none'; const u = useOf(p); P.bt.use.style.display = u ? '' : 'none'; if (u) setT(P.bt.use, u.t);
   let w = ''; const inc = MS.some((o) => o.own < 0 && o.ps === p.slot && !o.lost); if (inc && !f) w = '🚀 มิสไซล์มา! กดแฟลร์ ✨'; else if (p.stall) w = 'STALL เร่งเครื่อง!'; else if (p.fuel < 12 && !f) w = '⛽ น้ำมันใกล้หมด'; setC(P.warn, 'on', !!w); if (w) setT(P.warn, w); if (inc && (p.wnT || 0) < G.t) { p.wnT = G.t + 0.7; sfx.warn('X'); }
   setC(P.msg, 'on', p.msgT > 0); if (p.msgT > 0) { setT(P.msg, p.msg); setC(P.msg, 'ok', p.msgC === 'ok'); setC(P.msg, 'bad', p.msgC === 'bad'); } P.cap.style.display = p.cap > 0 ? 'block' : 'none'; if (p.cap > 0) P.capu.style.width = p.cap * 100 + '%'; P.red.style.opacity = p.fl > 0 ? 1 : 0;
@@ -1828,6 +1843,8 @@ CS.add(new THREE.HemisphereLight(0xffffff, 0x8a8070, 2.3)); { const l = new THRE
 const CABM = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
 const CABINS = [null, null];
 const SEATC = [0x2f6fd6, 0xe0524a, 0xf2a93b, 0x3fae72, 0x8e5bd6, 0x2aa7c9];
+function isDoubleDeck(p) { const A = (p && p.A) || p || {}; if (A.k === 'h') return false; const n = String(A.n || '') + ' ' + String(A.e || ''); if (/ปีกสองชั้น|Biplane/i.test(n)) return false; return /A380|747|Double-Decker|สองชั้น/.test(n); }
+const cabDeckOf = (p, L) => L.dd && (p.cy || 0) > L.uh * 0.5 ? 2 : 1;
 function cabLayout(p) {
   const A = p.A, cap = A.cap, h = A.k === 'h', jet = A.c === 1;
   const per = jet ? 1 : cap >= 16 && !h ? 4 : 2, rows = Math.max(1, Math.ceil(cap / per)), pitch = jet ? 1.0 : 0.98;
@@ -1838,7 +1855,15 @@ function cabLayout(p) {
     if (per === 4) for (const x of [-1.42, -0.8, 0.8, 1.42]) seats.push({ x, z, s: Math.sign(x) });
     else if (per === 2) for (const x of [-(hw - 0.42), hw - 0.42]) seats.push({ x, z, s: Math.sign(x) });
     else seats.push({ x: -0.3, z, s: -1 }); }
-  return { hw, ht, per, rows, pitch, z0, zC0, zC1, z1, seats, cap, jet, h, doorZ: zC1 + rearL * 0.45 };
+  const L = { hw, ht, per, rows, pitch, z0, zC0, zC1, z1, seats, cap, jet, h, doorZ: zC1 + rearL * 0.45 };
+  if (isDoubleDeck(p)) {
+    L.dd = true; L.uh = 2.9; L.top = 5.15; L.lowN = seats.length;
+    // staircase along the RIGHT wall at the rear of the lower deck: bottom at z0 (front side), top at z1 (rear side)
+    L.st = { x0: hw - 1.0, x1: hw - 0.04, z0: zC1 - 2.3, z1: Math.min(z1 - 0.3, zC1 + 1.25) };
+    const zEnd = L.st.z0 - 0.55;
+    for (let z = zC0 + 0.75; z < zEnd; z += 1.2) for (const x of [-1.22, 1.22]) seats.push({ x, z, s: Math.sign(x), y: L.uh, up: 1 });
+  }
+  return L;
 }
 function cabWinTex() { return canvasTex(256, 160, (g) => { const t = g.createLinearGradient(0, 0, 0, 160); t.addColorStop(0, '#2f86e6'); t.addColorStop(0.62, '#a9dcff'); t.addColorStop(1, '#e8f6ff'); g.fillStyle = t; g.fillRect(0, 0, 256, 160);
   g.fillStyle = 'rgba(255,255,255,.95)'; for (const [x, y, r] of [[50, 95, 22], [78, 88, 28], [104, 98, 20], [180, 60, 16], [200, 54, 22], [222, 62, 15], [150, 125, 18], [172, 122, 22]]) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
@@ -1892,16 +1917,58 @@ function buildCabin(p, i) {
   const me = makeWalker(p.pl); me.root.scale.setScalar(0.6); g.add(me.root);
   const sign = new THREE.Sprite(new THREE.SpriteMaterial({ map: canvasTex(256, 64, (c) => { c.fillStyle = '#1f7a55'; c.beginPath(); c.roundRect(4, 4, 248, 56, 16); c.fill(); c.fillStyle = '#fff'; c.font = '900 30px Tahoma,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('🚪 ทางออก EXIT', 128, 33); }), transparent: true, depthTest: true, fog: false }));
   sign.position.set(hw - 0.12, 2.05, L.doorZ); sign.scale.set(1.1, 0.28, 1); sign.rotation.y = -Math.PI / 2; if (ht > 2.2) g.add(sign);
+  if (L.dd) buildUpperDeck(g, L, p, wm);
   CS.add(g);
   const C = CABINS[i] = { g, L, pax, me, mate, att, ac: p.ac, pl: p.pl, wt, cam: new THREE.PerspectiveCamera(70, 1, 0.05, 80), hearts: [], paxN: -1 };
   for (let k = 0; k < 6; k++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: canvasTex(64, 64, (c) => { c.font = '52px serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(k % 2 ? '💛' : '😊', 32, 34); }), transparent: true, depthTest: false, fog: false })); s.visible = false; g.add(s); C.hearts.push({ s, t: 0 }); }
   return C;
 }
+function buildUpperDeck(g, L, p, wm) {
+  const m = new MB(), { hw, ht, z0, z1, zC0, zC1, uh, top } = L, S = L.st, len = z1 - z0, zc = (z0 + z1) / 2;
+  const wallC = 0xf6f0e4, gold = 0xd4a62a, purple = 0x6d3fb5;
+  const slab = (xa, xb, za, zb) => { if (xb - xa > 0.01 && zb - za > 0.01) m.box(xb - xa, 0.14, zb - za, (xa + xb) / 2, uh - 0.07, (za + zb) / 2, 0x4a2f6b); };
+  slab(-hw - 0.1, hw + 0.1, z0 - 0.1, S.z0);
+  slab(-hw - 0.1, S.x0, S.z0, S.z1);
+  slab(-hw - 0.1, hw + 0.1, S.z1, z1 + 0.1);
+  m.box(hw * 2 - 0.6, 0.02, Math.max(0.5, S.z0 - zC0 - 0.2), -0.3, uh + 0.006, (zC0 + S.z0) / 2 - 0.1, 0x8e2438);
+  for (const s of [-1, 1]) { m.box(0.12, top - uh, len, s * (hw + 0.06), (uh + top) / 2, zc, wallC); m.box(0.03, 0.07, len, s * (hw - 0.01), uh + 1.0, zc, gold); m.box(0.14, 0.1, len, s * (hw - 0.02), uh + 0.05, zc, purple); }
+  m.box(hw * 2 + 0.2, 0.12, len + 0.2, 0, top + 0.06, zc, 0xfbf8f1); m.box(0.5, 0.05, len - 0.4, 0, top - 0.02, zc, 0xffe9a8);
+  for (const zz of [z0 - 0.06, z1 + 0.06]) m.box(hw * 2 + 0.2, top - ht + 0.1, 0.12, 0, (ht + top) / 2, zz, wallC);
+  L.seats.forEach((q, k) => { if (!q.up) return; const c = k % 2 ? gold : purple, d = k % 2 ? 0xf2c94c : 0x8e5bd6;
+    m.box(0.72, 0.2, 0.62, q.x, uh + 0.42, q.z, c); m.box(0.72, 0.9, 0.16, q.x, uh + 0.92, q.z + 0.36, d); m.box(0.42, 0.22, 0.06, q.x, uh + 1.2, q.z + 0.27, 0xfff4d6);
+    m.box(0.62, 0.32, 0.08, q.x, uh + 0.18, q.z + 0.05, 0x3b2a1a); for (const s of [-1, 1]) { m.box(0.1, 0.16, 0.6, q.x + s * 0.4, uh + 0.66, q.z + 0.02, 0x3b2a1a); m.box(0.1, 0.42, 0.1, q.x + s * 0.4, uh + 0.22, q.z - 0.2, gold); } });
+  const bz = z0 + 0.55;
+  m.box(hw * 1.3, 1.0, 0.6, -0.3, uh + 0.5, bz, 0x5a3418); m.box(hw * 1.4, 0.08, 0.74, -0.3, uh + 1.03, bz, gold);
+  for (let k = 0; k < 6; k++) m.box(0.12, 0.3, 0.12, -1.2 + k * 0.36, uh + 1.22, bz, [0x3ddc97, 0xff6f61, 0xffd54f, 0x4fb4ff, 0xd66bff, 0xff9f43][k]);
+  m.box(hw * 1.3, 0.9, 0.1, -0.3, uh + 1.75, z0 + 0.08, 0x3b2412);
+  for (let k = 0; k < 3; k++) { m.cyl(0.2, 0.24, 0.5, -0.9 + k * 0.6, uh + 0.25, bz + 0.85, purple); m.cyl(0.24, 0.24, 0.06, -0.9 + k * 0.6, uh + 0.52, bz + 0.85, gold); }
+  const n = 14, dz = (S.z1 - S.z0) / n, dy = uh / n, sw = S.x1 - S.x0, sx = (S.x0 + S.x1) / 2;
+  for (let k = 0; k < n; k++) { const y = (k + 1) * dy, za = S.z0 + k * dz; m.box(sw, y, dz + 0.01, sx, y / 2, za + dz / 2, k % 2 ? 0xc9a36a : 0xd9b57c); m.box(sw, 0.03, 0.06, sx, y + 0.01, za + 0.03, gold); }
+  const L2 = Math.hypot(S.z1 - S.z0, uh), ang = Math.atan2(uh, S.z1 - S.z0);
+  for (const x of [S.x0 + 0.03, S.x1 - 0.03]) {
+    for (let k = 0; k <= n; k += 2) { const y = k * dy, z = S.z0 + k * dz; m.box(0.05, 0.95, 0.05, x, y + 0.48, z, 0xe8e8e8); }
+    m.box(0.07, 0.07, L2, x, uh / 2 + 0.95, (S.z0 + S.z1) / 2, gold, -ang, 0, 0);
+  }
+  for (let z = S.z0; z <= S.z1 - 0.3; z += 0.45) m.box(0.05, 0.9, 0.05, S.x0 - 0.04, uh + 0.45, z, 0xe8e8e8);
+  m.box(0.07, 0.07, S.z1 - S.z0 - 0.2, S.x0 - 0.04, uh + 0.92, (S.z0 + S.z1) / 2 - 0.1, gold);
+  for (let x = S.x0; x <= hw; x += 0.3) m.box(0.05, 0.9, 0.05, x, uh + 0.45, S.z0 - 0.04, 0xe8e8e8);
+  m.box(hw - S.x0 + 0.06, 0.07, 0.07, (S.x0 + hw) / 2, uh + 0.92, S.z0 - 0.04, gold);
+  g.add(m.mesh(CABM));
+  const wg = new THREE.PlaneGeometry(0.46, 0.6), fg = new THREE.PlaneGeometry(0.58, 0.72);
+  for (let z = zC0 + 0.5; z < zC1 + 0.6 && z < z1 - 0.3; z += 0.98) for (const s of [-1, 1]) { const w = new THREE.Mesh(wg, wm); w.position.set(s * (hw - 0.005), uh + 1.45, z); w.rotation.y = -s * Math.PI / 2; g.add(w);
+    const f = new THREE.Mesh(fg, bmat(0xd6dde6)); f.position.set(s * (hw + 0.03), uh + 1.45, z); f.rotation.y = -s * Math.PI / 2; f.renderOrder = -1; g.add(f); }
+  for (let z = zC0 + 0.4; z < z1 - 0.3; z += 1.6) { const l = new THREE.Mesh(gget('cabl', () => new THREE.SphereGeometry(0.11, 10, 8)), bmat(0xffe7a8)); l.position.set(0, top - 0.06, z); l.scale.set(1, 0.45, 1.6); g.add(l); }
+  let k = 0; for (const q of L.seats) { if (!q.up) continue; if (k % 3 !== 2) { const o = new THREE.Mesh(personGeo((k * 3 + 2) % 10, 5), VMAT); o.position.set(q.x, uh, q.z + 0.02); g.add(o); } k++; }
+  const mkSign = (txt, bg) => new THREE.Sprite(new THREE.SpriteMaterial({ map: canvasTex(256, 64, (c) => { c.fillStyle = bg; c.beginPath(); c.roundRect(4, 4, 248, 56, 16); c.fill(); c.fillStyle = '#fff'; c.font = '900 28px Tahoma,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, 128, 33); }), transparent: true, depthTest: true, fog: false }));
+  const s1 = mkSign('🪜 บันไดขึ้นชั้น 2', '#b8860b'); s1.position.set(sx, 2.35, S.z0 - 0.15); s1.scale.set(1.3, 0.32, 1); g.add(s1);
+  const s2 = mkSign('🥂 ชั้น 2 · VIP Lounge', '#6d3fb5'); s2.position.set(0, top - 0.35, z0 + 0.12); s2.scale.set(1.6, 0.4, 1); g.add(s2);
+  const s3 = mkSign('🪜 บันไดลงชั้น 1', '#b8860b'); s3.position.set(S.x0 - 0.12, uh + 1.6, S.z1 - 0.2); s3.scale.set(1.3, 0.32, 1); s3.rotation.y = -Math.PI / 2; g.add(s3);
+}
 const inCab = (p) => !!p.inCabin;
 // ---- enter / leave ----
 function cabOf(p) { const i = Math.max(0, locals().indexOf(p)); let C = CABINS[i]; if (!C || C.ac !== p.ac || C.pl !== p.pl) C = buildCabin(p, i); return C; }
 function enterCabin(p) {
-  if (p.foot || p.inCabin || p.dead > 0) return; p.inCabin = true; p.ap = !p.gnd; p.sit = -1; p.cx = 0; p.cz = Math.min(cabOf(p).L.zC1 - 0.6, cabOf(p).L.zC0 + 2.6); p.cyaw = 0; p.ccy = 0; p.camP = 0; p.cvy = 0; p.cg = true; p.cph = 0; p.camOk = false; p.shop = null;
+  if (p.foot || p.inCabin || p.dead > 0) return; p.inCabin = true; p.ap = !p.gnd; p.sit = -1; p.cx = 0; p.cz = Math.min(cabOf(p).L.zC1 - 0.6, cabOf(p).L.zC0 + 2.6); p.cyaw = 0; p.ccy = 0; p.camP = 0; p.cvy = 0; p.cg = true; p.cph = 0; p.camOk = false; p.shop = null; p.cy = 0; p.deckTo = 0;
   sfx.board(); say(p, p.ap ? '🚶 เข้าห้องโดยสารแล้ว! 🤖 ออโต้ไพลอตบินให้อัตโนมัติ' : '🚶 เข้าห้องโดยสารแล้ว! เดินดูในเครื่องได้เลย', 2.6, 'ok');
 }
 function leaveCabin(p) { if (!p.inCabin) return; p.inCabin = false; p.ap = false; p.sit = -1; p.camOk = false; sfx.board(); say(p, '✈️ กลับห้องนักบินแล้ว บินต่อได้เลย!', 2, 'ok'); }
@@ -1935,44 +2002,91 @@ function stepCabin(p, h) {
   let tx = 0, tz = 0; if (m > 0.05) { const a = p.ccy + Math.atan2(I.x, I.y); tx = Math.sin(a) * 3.4 * m; tz = -Math.cos(a) * 3.4 * m; p.cyaw = wrapA(p.cyaw + wrapA(a - p.cyaw) * Math.min(1, h * 12)); }
   const k = Math.min(1, h * 12); p.cvx = lerp(p.cvx || 0, tx, k); p.cvz = lerp(p.cvz || 0, tz, k);
   if (I.jump && p.cg && !p.jh) { p.cvy = 6.2; p.cg = false; p.jh = true; sfx.jump(); } if (!I.jump) p.jh = false;
-  p.cvy -= 22 * h; p.cx += p.cvx * h; p.cz += p.cvz * h; p.cy = (p.cy || 0) + p.cvy * h; if (p.cy <= 0) { p.cy = 0; p.cvy = 0; p.cg = true; }
+  const ox = p.cx, oz = p.cz, oy = p.cy || 0;
+  if (L.dd && p.deckTo) { cabDeckGlide(p, L, h); p.csp = p.deckTo ? 2.4 : 0; return; }
+  p.cvy -= 22 * h; p.cx += p.cvx * h; p.cz += p.cvz * h; p.cy = oy + p.cvy * h;
   const r = 0.3; p.cx = clamp(p.cx, -L.hw + r, L.hw - r); p.cz = clamp(p.cz, L.z0 + 1.25, L.z1 - r - 0.05);
+  if (L.dd) cabDeckCollide(p, L, ox, oz, oy);
+  const fl = L.dd ? cabFloorAt(L, p.cx, p.cz, oy) : 0;
+  if (p.cg && p.cvy <= 0 && fl < oy - 0.005 && fl >= oy - 0.6) p.cy = fl;
+  if (p.cy <= fl + 0.001) { p.cy = fl; p.cvy = 0; p.cg = true; } else if (p.cy > fl + 0.02) p.cg = false;
   // seats block the sides of the aisle (jump over a row is not needed: keep to the aisle)
-  for (const q of L.seats) if (Math.abs(p.cz - q.z - 0.05) < 0.36 && Math.abs(p.cx - q.x) < 0.3 + r && (p.cy || 0) < 0.9) { const dx = p.cx - q.x; p.cx = q.x + (Math.abs(dx) < 0.01 ? -q.s : Math.sign(dx)) * (0.3 + r); }
+  for (const q of L.seats) { const qy = q.y || 0; if ((p.cy || 0) < qy - 0.5 || (p.cy || 0) > qy + 0.9) continue; if (Math.abs(p.cz - q.z - 0.05) < 0.36 && Math.abs(p.cx - q.x) < 0.3 + r) { const dx = p.cx - q.x; p.cx = q.x + (Math.abs(dx) < 0.01 ? -q.s : Math.sign(dx)) * (0.3 + r); } }
   p.cx = clamp(p.cx, -L.hw + r, L.hw - r); p.csp = Math.hypot(p.cvx, p.cvz);
+}
+// floor height under the player: lower deck 0, staircase ramp, upper deck uh
+function cabFloorAt(L, x, z, y) {
+  if (!L.dd) return 0; const S = L.st;
+  if (x > S.x0 - 0.05 && z >= S.z0 && z <= S.z1 + 0.05) return clamp((z - S.z0) / (S.z1 - S.z0), 0, 1) * L.uh;
+  if (y > L.uh * 0.45 && z >= L.z0 + 0.5) return L.uh;
+  return 0;
+}
+function cabDeckCollide(p, L, ox, oz, oy) {
+  const S = L.st, uh = L.uh, inS = (x) => x > S.x0 - 0.05;
+  // lower deck: the solid staircase body blocks its side; climb on only from the bottom (front) end
+  if (oy < uh * 0.45 && inS(p.cx) && p.cz > S.z0 + 0.12 && !(inS(ox) && oz > S.z0 + 0.02)) {
+    if (inS(ox)) p.cz = Math.min(p.cz, S.z0 + 0.1); else if (oz <= S.z0 + 0.12 && !inS(ox)) { /* entering from the bottom */ } else p.cx = S.x0 - 0.06;
+  }
+  // upper deck: stairwell is fenced on its left + front edges; go down only from the top (rear) end
+  if (oy > uh * 0.45) {
+    const wasIn = inS(ox) && oz >= S.z0 - 0.02;
+    const nowIn = inS(p.cx) && p.cz >= S.z0 - 0.02;
+    if (nowIn && !wasIn) {
+      if (oz >= S.z1 - 0.1 && inS(ox)) { /* from the rear landing: ok */ }
+      else if (!inS(ox)) p.cx = S.x0 - 0.06; else p.cz = S.z0 - 0.03;
+    }
+    if (wasIn && !inS(p.cx) && oz < S.z1 - 0.1) p.cx = S.x0 + 0.02;
+    if (wasIn && p.cz < S.z0 - 0.02 && oz >= S.z0 - 0.02 && oz < S.z1 - 0.1) p.cz = S.z0 - 0.01;
+  }
+}
+// one-tap 🪜 button: walk to the staircase and glide along it to the other deck
+function cabDeckGlide(p, L, h) {
+  const S = L.st, sx = (S.x0 + S.x1) / 2, up = p.deckTo === 2;
+  const step = (tx, tz, sp) => { const dx = tx - p.cx, dz = tz - p.cz, d = Math.hypot(dx, dz); if (d < 0.1) return true; const v = Math.min(d, sp * h); p.cx += dx / d * v; p.cz += dz / d * v; p.cyaw = Math.atan2(-dx, dz); return false; };
+  if (!p.deckPh) { const ez = up ? S.z0 - 0.6 : S.z1 - 0.1; if (step(sx, ez, 4.5)) p.deckPh = 1; p.cy = cabFloorAt(L, p.cx, p.cz, p.cy || 0); return; }
+  const tz = up ? Math.min(L.z1 - 0.4, S.z1 + 0.45) : S.z0 - 0.8, tx = up ? sx : Math.min(sx, 0.6);
+  if (step(tx, tz, 2.6)) { p.deckTo = 0; p.deckPh = 0; p.csp = 0; }
+  p.cy = cabFloorAt(L, p.cx, p.cz, up ? L.uh : (p.cy || 0)); p.cg = true;
+}
+function cabDeck(p) {
+  if (!p.inCabin) return; const L = cabOf(p).L; if (!L.dd) return;
+  if (p.sit >= 0) { const q = L.seats[p.sit]; p.sit = -1; if (q.up) p.cx = 0; p.cy = q.y || 0; }
+  if (p.deckTo) { p.deckTo = 0; return; }
+  p.deckTo = cabDeckOf(p, L) === 2 ? 1 : 2; p.deckPh = 0; p.cvy = 0; sfx.board();
+  say(p, p.deckTo === 2 ? '🪜 กำลังขึ้นบันไดไปชั้น 2 · VIP Lounge' : '🪜 กำลังลงบันไดไปชั้น 1', 1.8, 'ok');
 }
 function cabSeatedIdx(p) { const n = p.pax.length + (p.foot ? 0 : 0); return Math.min(n, cabOf(p).L.seats.length); }
 function nearPax(p) { const C = cabOf(p), n = cabSeatedIdx(p); let b = -1, bd = 1.9; for (let k = 0; k < n; k++) { const q = C.L.seats[k], d = Math.hypot(q.x - p.cx, q.z - p.cz); if (d < bd) { bd = d; b = k; } } return b; }
-function cabSeat(p) { if (!p.inCabin) return; const C = cabOf(p); if (p.sit >= 0) { const q = C.L.seats[p.sit]; p.sit = -1; p.cx = C.L.per === 1 ? 0.45 : Math.abs(q.x) > 1.2 ? q.s * 0.42 : 0; p.cz = q.z - 0.05; sfx.board(); say(p, '🧍 ลุกขึ้นแล้ว เดินต่อได้เลย', 1.4); return; }
-  let b = 0, bd = 1e9; C.L.seats.forEach((q, k) => { const win = C.L.per === 4 ? Math.abs(q.x) > 1.2 : true, d = Math.hypot(q.x - p.cx, q.z - p.cz) + (win ? 0 : 0.7); if (d < bd) { bd = d; b = k; } }); p.sit = b; p.slk = 0; sfx.board(); say(p, '💺 นั่งดูวิวสบายๆ มองออกหน้าต่างได้เลย! (แตะอีกทีเพื่อลุก)', 2.2, 'ok'); }
+function cabSeat(p) { if (!p.inCabin) return; const C = cabOf(p); if (p.sit >= 0) { const q = C.L.seats[p.sit]; p.sit = -1; p.cx = q.up ? 0 : C.L.per === 1 ? 0.45 : Math.abs(q.x) > 1.2 ? q.s * 0.42 : 0; p.cz = q.z - 0.05; p.cy = q.y || 0; sfx.board(); say(p, '🧍 ลุกขึ้นแล้ว เดินต่อได้เลย', 1.4); return; }
+  let b = -1, bd = 1e9; const dk = cabDeckOf(p, C.L); C.L.seats.forEach((q, k) => { if (C.L.dd && (q.up ? 2 : 1) !== dk) return; const win = C.L.per === 4 ? Math.abs(q.x) > 1.2 : true, d = Math.hypot(q.x - p.cx, q.z - p.cz) + (win ? 0 : 0.7); if (d < bd) { bd = d; b = k; } }); if (b < 0) b = 0; p.sit = b; p.slk = 0; sfx.board(); say(p, '💺 นั่งดูวิวสบายๆ มองออกหน้าต่างได้เลย! (แตะอีกทีเพื่อลุก)', 2.2, 'ok'); }
 function cabGreet(p) { if (!p.inCabin) return; const C = cabOf(p), k = nearPax(p); if (k < 0) { const n = cabSeatedIdx(p); say(p, n ? '👋 เดินเข้าไปใกล้ผู้โดยสารก่อนนะ' : '👋 ยังไม่มีผู้โดยสารบนเครื่อง ลองทักพนักงานต้อนรับดูนะ', 1.8); if (!n && C.att) cabHeart(C, C.att.position.x, 2.3, C.att.position.z); return; }
   const q = C.L.seats[k]; p.wv = G.t + 1.6; p.wvK = k; cabHeart(C, q.x, 2.1, q.z); sfx.ring(3); pop(p, ['👋 สวัสดีค่า!', '😊 หวัดดีครับ!', '💛 ขอบคุณค่ะ!'][k % 3]); }
 function cabHeart(C, x, y, z) { const h = C.hearts.find((o) => o.t <= 0) || C.hearts[0]; h.t = 1.6; h.s.position.set(x, y, z); h.s.visible = true; }
 function cabinCam(c, p, asp, dt) {
   const C = cabOf(p), L = C.L, tall = asp < 0.7; c.aspect = asp; c.clearViewOffset(); c.near = 0.05; c.fov = tall ? 76 : 66;
   const k = Math.min(1, dt * 7), py = p.cy || 0;
-  if (p.sit >= 0) { const q = L.seats[p.sit], s = q.s || 1; c.fov = tall ? 82 : 72; const ox = q.x + s * 0.1, oy = 1.5, oz = q.z - 0.02; c.position.set(ox, oy, oz); const lk = p.slk || 0; c.lookAt(ox + s * 4, oy - 0.25, oz - 1.1 + lk * 2.4); if (lk < -0.9) c.lookAt(ox - s * 2.5 - lk * 1.5, oy - 0.3, oz - 2.2); }
-  else { const cy = p.ccy, pt = 0.3 + clamp(p.camP || 0, -0.25, 0.35) * 0.5, hx = p.cx, hy = py + 1.75, hz = p.cz; let d = tall ? 3.1 : 2.7;
+  if (p.sit >= 0) { const q = L.seats[p.sit], s = q.s || 1; c.fov = tall ? 82 : 72; const ox = q.x + s * 0.1, oy = (q.y || 0) + 1.5, oz = q.z - 0.02; c.position.set(ox, oy, oz); const lk = p.slk || 0; c.lookAt(ox + s * 4, oy - 0.25, oz - 1.1 + lk * 2.4); if (lk < -0.9) c.lookAt(ox - s * 2.5 - lk * 1.5, oy - 0.3, oz - 2.2); }
+  else { const CT = L.dd && ((p.cy || 0) > 0.35) ? L.top : L.ht; const cy = p.ccy, pt = 0.3 + clamp(p.camP || 0, -0.25, 0.35) * 0.5, hx = p.cx, hy = py + 1.75, hz = p.cz; let d = tall ? 3.1 : 2.7;
     const bx = (x) => clamp(x, -L.hw + 0.12, L.hw - 0.12), bz = (z) => clamp(z, L.z0 + 0.12, L.z1 - 0.12);
-    let px = hx - Math.sin(cy) * Math.cos(pt) * d, pz = hz + Math.cos(cy) * Math.cos(pt) * d, pyy = hy + Math.sin(pt) * d; px = bx(px); pz = bz(pz); pyy = Math.min(pyy, L.ht - 0.15);
-    if (Math.hypot(px - hx, pz - hz) < 0.9) pyy = Math.min(L.ht - 0.12, hy + 1.1);
+    let px = hx - Math.sin(cy) * Math.cos(pt) * d, pz = hz + Math.cos(cy) * Math.cos(pt) * d, pyy = hy + Math.sin(pt) * d; px = bx(px); pz = bz(pz); pyy = Math.min(pyy, CT - 0.15);
+    if (Math.hypot(px - hx, pz - hz) < 0.9) pyy = Math.min(CT - 0.12, hy + 1.1);
     // over-the-shoulder: pulled back up to d, but never through the walls / ceiling / floor / cockpit partition
     const fx = Math.sin(cy) * Math.cos(pt), fz = -Math.cos(cy) * Math.cos(pt), fy = -Math.sin(pt); let dd = d;
     const lim = (o, dir, lo, hi) => { if (dir < -1e-4) dd = Math.min(dd, (o - lo) / -dir); else if (dir > 1e-4) dd = Math.min(dd, (hi - o) / dir); };
-    lim(hx, fx, -L.hw + 0.12, L.hw - 0.12); lim(hz, fz, L.z0 + 0.15, L.z1 - 0.15); lim(hy, fy, 0.35, L.ht - 0.18); dd = Math.max(0.2, dd);
-    px = hx - fx * dd; pz = hz - fz * dd; pyy = hy - fy * dd;
+    lim(hx, fx, -L.hw + 0.12, L.hw - 0.12); lim(hz, fz, L.z0 + 0.15, L.z1 - 0.15); lim(hy, fy, (L.dd && (p.cy || 0) > L.uh * 0.45 ? L.uh + 0.35 : 0.35), CT - 0.18); dd = Math.max(0.2, dd);
+    px = hx - fx * dd; pz = hz - fz * dd; pyy = hy - fy * dd; if (L.dd) pyy = clamp(pyy, (py > L.uh * 0.45 ? L.uh + 0.3 : 0.3), CT - 0.15);
     const close = dd < 1.3 ? 1 : 0;
     if (!p.camOk || !C.cp) { C.cp = new THREE.Vector3(px, pyy, pz); p.camOk = true; } C.cp.x = lerp(C.cp.x, px, k); C.cp.y = lerp(C.cp.y, pyy, k); C.cp.z = lerp(C.cp.z, pz, k); C.cp.x = bx(C.cp.x); C.cp.z = bz(C.cp.z);
-    c.position.copy(C.cp); if (close) { c.position.y = Math.min(L.ht - 0.15, c.position.y + 0.55); } c.lookAt(hx + fx * 3, hy + fy * 3 - 0.3, hz + fz * 3); }
+    c.position.copy(C.cp); if (close) { c.position.y = Math.min(CT - 0.15, c.position.y + 0.55); } c.lookAt(hx + fx * 3, hy + fy * 3 - 0.3, hz + fz * 3); }
   c.updateProjectionMatrix(); c.updateMatrixWorld();
 }
 function cabinUpdate(C, p, dt) {
   const L = C.L, t = G.t, n = Math.min(p.pax.length, L.seats.length); C.paxN = n;
   C.pax.forEach((o, k) => { o.visible = k < n && p.sit !== k; if (!o.visible) return; const look = (k * 3 + p.slot + 1) % 10, wv = p.wv > t && (p.wvK === k || Math.abs(p.wvK - k) === 1), pose = wv ? (Math.floor(t * 5) % 2 ? 3 : 4) : 5;
-    o.geometry = personGeo(look, pose); const q = L.seats[k]; o.position.y = Math.sin(t * 2.2 + k) * 0.025; o.rotation.y = Math.sin(t * 0.7 + k * 1.3) * 0.35 + (wv ? -q.s * 0.6 : 0); });
+    o.geometry = personGeo(look, pose); const q = L.seats[k]; o.position.y = (q.y || 0) + Math.sin(t * 2.2 + k) * 0.025; if (q.up && k >= n) o.visible = false; o.rotation.y = Math.sin(t * 0.7 + k * 1.3) * 0.35 + (wv ? -q.s * 0.6 : 0); });
   C.mate.root.position.y = 0.05 + Math.sin(t * 1.7) * 0.02; if (C.att) { C.att.geometry = personGeo(11, Math.floor(t * 3) % 2 && Math.sin(t * 0.5) > 0.3 ? 3 : 0); C.att.rotation.y = Math.PI + Math.sin(t * 0.8) * 0.5; }
   const w = C.me; w.root.visible = p.sit < 0; const q = p.sit >= 0 ? L.seats[p.sit] : null;
-  if (q) { w.root.position.set(q.x, -0.38, q.z + 0.04); w.root.rotation.y = 0; w.legs[0].rotation.x = w.legs[1].rotation.x = -1.45; w.body.position.y = 0; }
+  if (q) { w.root.position.set(q.x, (q.y || 0) - 0.38, q.z + 0.04); w.root.rotation.y = 0; w.legs[0].rotation.x = w.legs[1].rotation.x = -1.45; w.body.position.y = 0; }
   else { w.root.position.set(p.cx, p.cy || 0, p.cz); w.root.rotation.y = -p.cyaw; w.cph = (w.cph || 0) + (p.csp || 0) * dt * 2.2; const a = p.cg ? Math.sin(w.cph) * Math.min(1, (p.csp || 0) / 2.2) * 0.8 : 0.4; w.legs[0].rotation.x = a; w.legs[1].rotation.x = -a; }
   w.gun.visible = false; w.crown.visible = !!p.sv.crown; w.jet.visible = false;
   for (const h of C.hearts) if (h.t > 0) { h.t -= dt; h.s.position.y += dt * 0.5; h.s.material.opacity = clamp(h.t / 0.6, 0, 1); h.s.scale.setScalar(0.55); if (h.t <= 0) h.s.visible = false; }
@@ -2759,7 +2873,7 @@ function addAirlineInput() {
   const panel = document.getElementById('panel'); if (!panel || document.getElementById('airName')) return;
   const d = document.createElement('div'); d.id = 'airName'; d.style.cssText = 'display:flex;gap:6px;align-items:center;margin:4px 2px;font-weight:800;font-size:13px;color:#ffd35c';
   d.innerHTML = '<label for="airInp">✈️ ชื่อสายการบินของฉัน</label><input id="airInp" maxlength="16" style="flex:1;min-width:60px;border-radius:8px;border:2px solid #2476d8;padding:5px 8px;font-weight:800;background:#0e2136;color:#fff">';
-  panel.insertBefore(d, document.getElementById('grid'));
+  panel.insertBefore(d, document.getElementById('mScroll') || document.getElementById('grid'));
   const inp = d.querySelector('input'); inp.value = APT.myAirline;
   inp.oninput = () => { APT.myAirline = (inp.value.trim() || 'FairAir').slice(0, 16); try { localStorage.setItem('skyexp_airline', APT.myAirline); } catch (e) {} for (const s of APT.sites) s.airKey = null; };
 }
@@ -2841,7 +2955,7 @@ World.prototype.tick = function (t) {
   } catch (e) { if (!APT.err) { APT.err = String(e && e.stack || e); console.error(e); } }
 };
 // crowd hook not needed (separate meshes)
-function aptInit() { addUpgButtons(); addDNButtons(); addAirlineInput(); }
+function aptInit() { addUpgButtons(); addDNButtons(); addAirlineInput(); const ms = document.getElementById('mScroll'), pv = document.getElementById('pvpMenu'); if (ms && pv && pv.parentElement !== ms) ms.appendChild(pv); }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', aptInit); else setTimeout(aptInit, 0);
 
 // ======================= MENU UI =======================
@@ -2944,22 +3058,20 @@ if (location.protocol !== 'file:') { $('mf').href = 'manifest.json'; if ('servic
 requestAnimationFrame(frame);
 window.__sky = { onCapture, pickLock, fireMissile, nukeBoom, TUT, tutNext, startTutorial, NKF, G, S, NET, PANES, LOG, AIR, PIL, MAPS, BL, MS, cams, renderer, spawnAt, setCraft, killEn, setGm, navOf, useOf, boardable, startGame, makeRoom, joinRoom, hostStart, goMenu, refit, ER: [], get EN() { return EN; }, get W() { return W; }, get SPARE() { return SPARE; }, get thumbs() { return thI; }, st: () => G.P.map((p) => ({ slot: p.slot, cab: !!p.inCabin, ap: !!p.ap, sit: p.sit == null ? -1 : p.sit, chute: !!p.chute, cx: p.cx, cz: p.cz, cabPax: p.inCabin ? cabSeatedIdx(p) : 0, ac: p.ac, foot: p.foot, x: p.x, y: p.y, z: p.z, vx: p.vx, vy: p.vy, vz: p.vz, yaw: p.yaw, camYaw: p.camYaw, pitch: p.pitch, roll: p.roll, spd: p.spd, thr: p.thr, gnd: p.gnd, agl: p.agl, hp: p.hp, fuel: p.fuel, pax: p.pax.length, fol: p.fol.length, score: p.score, kills: p.kills, deliv: p.deliv, caps: p.caps, am: p.am, amF: p.amF, mi: p.mi, nk: p.nk, co: p.sv.co, shop: p.shop, dead: p.dead, msg: p.msgT > 0 ? p.msg : '' })) };
 </script>
-<!-- 2-in-1 hub: switch-game buttons (start menu + pause menu only; no game logic touched) -->
 <style id="hubSwitchCss">
 .hubSw{display:inline-flex;align-items:center;justify-content:center;gap:4px;font-family:inherit;font-weight:900;font-size:13px;line-height:1;color:#fff;text-decoration:none;background:linear-gradient(180deg,#ffb62e,#e07b00);border:2px solid #fff;border-radius:999px;padding:8px 13px;box-shadow:0 3px 0 #9a5200,0 5px 12px rgba(0,0,0,.35);cursor:pointer;white-space:nowrap;pointer-events:auto}
 .hubSw:active{transform:translateY(2px);box-shadow:0 1px 0 #9a5200}
-#hubSwMenu.hubSwInline{display:flex;align-self:center;flex:0 0 auto;margin:0;padding:5px 14px;font-size:13px}
+#hubSwMenu.hubSwInline{display:flex;align-self:flex-end;flex:0 0 auto;margin:-3px 0 -2px;padding:3px 12px;font-size:12px}
 #menu.hidden #hubSwMenu{display:none}#hubSwMenu.hubSwFixed{position:absolute;left:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:3}
 #hubSwPause{display:flex;width:100%;margin:0;padding:9px 13px;font-size:15px}
 </style>
 <script id="hubSwitchJs">
 (function(){
   function mk(id){ var a=document.createElement('a'); a.id=id; a.className='hubSw'; a.href='./index.html'; a.textContent='🏠 สลับเกม'; a.setAttribute('aria-label','สลับเกม กลับหน้าเลือกเกม · Switch game'); a.title='กลับหน้าเลือกเกม · Switch game'; return a; }
-  var m=document.getElementById('panel')||document.getElementById('menu'); if(m && !document.getElementById('hubSwMenu')){ var a=mk('hubSwMenu'); a.id='hubSwMenu'; a.className='hubSw hubSwInline'; m.appendChild(a); var fit=function(){ var r=a.getBoundingClientRect(); if(r.bottom>innerHeight-2 || r.top<0){ a.classList.add('hubSwFixed'); document.getElementById('menu').appendChild(a); } else if(a.classList.contains('hubSwFixed') && innerHeight>innerWidth){ a.classList.remove('hubSwFixed'); m.appendChild(a); } }; fit(); addEventListener('resize', fit); }
+  var m=document.getElementById('panel')||document.getElementById('menu'); if(m && !document.getElementById('hubSwMenu')){ var a=mk('hubSwMenu'); a.id='hubSwMenu'; a.className='hubSw hubSwInline'; m.insertBefore(a, m.firstChild); }
   var p=document.getElementById('pMenu'); if(p && !document.getElementById('hubSwPause')) p.parentElement.insertBefore(mk('hubSwPause'), p.parentElement.querySelector('h2').nextSibling);
 })();
-</script>
-</body>
+</script></body>
 </html>
 
 // ======================= FRIEND BOARDING: ride another real player's airplane (p.ride = host slot) =======================
