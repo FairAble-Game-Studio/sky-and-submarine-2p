@@ -26,7 +26,9 @@ input{font-family:inherit;touch-action:auto;-webkit-user-select:text;user-select
 .bt b{font-size:19px;line-height:1}
 .bt:active,.bt.pr{filter:brightness(1.5);transform:scale(.94)}
 .bt[data-b=up]{right:64px;top:0;background:rgba(20,130,170,.7)}
-.bt[data-b=nk]{right:0;top:0;width:56px;height:56px;background:rgba(120,40,40,.78);border-color:#ffe14d}
+.bt[data-b=nk]{right:0;top:66px;width:58px;height:58px;background:rgba(150,30,30,.88);border-color:#ffe14d;color:#fff6b0}
+/* VG-18: on short landscape screens (esp. 2P split) the button cluster reaches the top-right minimap/pause/sound column, so the nuke moves left of the cluster */
+@media (orientation:landscape) and (max-height:560px){.bt[data-b=nk]{right:222px;top:150px}.pane.small .bt[data-b=nk]{right:222px;top:150px}}
 .bt[data-b=sonar]{right:150px;top:66px;background:rgba(40,160,120,.7)}
 .bt[data-b=torp]{right:70px;top:66px;background:rgba(220,70,50,.8);width:68px;height:68px}
 .bt[data-b=act]{right:0;top:66px;background:rgba(240,170,30,.82);width:66px;height:66px}
