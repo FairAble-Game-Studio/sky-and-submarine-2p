@@ -1202,8 +1202,8 @@ function around(p, dt) {
   // capture an enemy base on foot
   if (armed()) { const q = f && fortCapturable(f, p) ? f : null; if (q && Math.hypot(q.flag.x - p.x, q.flag.z - p.z) < q.flag.r && (p.foot || p.gnd)) { const gd = EN.some((e) => e.ty === 5 && !e.dead && Math.hypot(e.x - q.flag.x, e.z - q.flag.z) < 26 && !(isDef(e) && (e.dtm === 2 || !G.pvp || e.dtm === (p.team | 0)))); p.cap = (p.cap || 0) + dt / (gd ? 9 : 4.5) * (p.capHold ? 2.2 : 1); if (p.cap >= 1) { p.cap = 0; if (isHost()) capture(q.i, p.slot); else netSend({ t: 'cap', i: q.i, s: p.slot }); } } else p.cap = 0; } else p.cap = 0;
   // ammo keeps coming back by itself
-  if (p.rl > 0) { p.rl -= dt; if (p.rl <= 0) { p.am = mxAm(p); sfx.lock(); } } else if (p.am <= 0) { p.rl = 2; say(p, '🔄 กำลังบรรจุกระสุน...', 1.2); } if (p.rlF > 0) { p.rlF -= dt; if (p.rlF <= 0) { p.amF = mxAmF(p); sfx.lock(); } } else if (p.amF <= 0) p.rlF = 1.4;
-  if (p.mi < mxMi(p)) { p.miT += dt; if (p.miT > (p.mi ? 7 : 4)) { p.miT = 0; p.mi++; } } if (p.nk < mxNk(p)) { p.nkT += dt; if (p.nkT > 60) { p.nkT = 0; p.nk++; say(p, '☢️ นิวเคลียร์พร้อมแล้ว!', 1.6); } }
+  if (p.rl > 0) { p.rl -= dt; if (p.rl <= 0) { p.am = mxAm(p); sfx.lock(); } } else if (p.am <= 0) { p.rl = 2; if (armed()) say(p, '🔄 กำลังบรรจุกระสุน...', 1.2); } if (p.rlF > 0) { p.rlF -= dt; if (p.rlF <= 0) { p.amF = mxAmF(p); sfx.lock(); } } else if (p.amF <= 0) p.rlF = 1.4;
+  if (p.mi < mxMi(p)) { p.miT += dt; if (p.miT > (p.mi ? 7 : 4)) { p.miT = 0; p.mi++; } } if (p.nk < mxNk(p)) { p.nkT += dt; if (p.nkT > 60) { p.nkT = 0; p.nk++; if (armed()) say(p, '☢️ นิวเคลียร์พร้อมแล้ว!', 1.6); } }
 }
 function takePax(i, n) { const q = G.grp[i]; if (!q) return; q.n = Math.max(0, q.n - n); G.hold[i] = G.t + 1.6; if (!isHost()) netSend({ t: 'tk', i, n }); else if (G.online) NET.dirty = true; }
 // ---- what the interact button does right now ----
@@ -1474,7 +1474,7 @@ function drawBig(P, p) { const g = P.bmc.getContext('2d'), k = 320 / (HALF + 300
 const setT = (e, t) => { if (e._t !== t) { e._t = t; e.textContent = t; } }, setC = (e, c, v) => { const k = '_c' + c; if (e[k] !== v) { e[k] = v; e.classList.toggle(c, v); } };
 let mapN = 0;
 function hud(P, p) {
-  const d = P.d, cb = !!p.inCabin, f = p.foot || cb, ar = armed(); setC(d, 'foot', f); setC(d, 'cabin', cb); setC(d, 'peace', !ar); setC(d, 'dead', p.dead > 0); const hy = f ? p.camYaw : p.yaw, hd = ((Math.round(hy * 57.3) % 360) + 360) % 360; setT(P.v.alt, Math.max(0, Math.round(p.y)) + 'm'); setT(P.v.spd, Math.round(p.spd * 3.6) + ''); setT(P.v.hdg, String(hd).padStart(3, '0') + '°'); setT(P.v.vsi, (p.vsi || 0).toFixed(0)); setT(P.v.thr, Math.round(p.thr * 100) + '%'); P.fuel.style.width = p.fuel + '%'; setC(P.fb, 'low', p.fuel < 20);
+  const d = P.d, cb = !!p.inCabin, f = p.foot || cb, ar = armed(); setC(d, 'foot', f); setC(d, 'cabin', cb); setC(d, 'peace', !ar); for (const n of ['fire', 'mis', 'flare', 'nuke']) { const b = P.bt[n]; if (!ar) { if (b.style.display !== 'none' || b.style.getPropertyPriority('display') !== 'important') b.style.setProperty('display', 'none', 'important'); } else if (b.style.getPropertyPriority('display') === 'important') b.style.removeProperty('display'); } if (!ar && P.am.style.display !== 'none') P.am.style.display = 'none'; else if (ar && P.am.style.display === 'none') P.am.style.display = ''; setC(d, 'dead', p.dead > 0); const hy = f ? p.camYaw : p.yaw, hd = ((Math.round(hy * 57.3) % 360) + 360) % 360; setT(P.v.alt, Math.max(0, Math.round(p.y)) + 'm'); setT(P.v.spd, Math.round(p.spd * 3.6) + ''); setT(P.v.hdg, String(hd).padStart(3, '0') + '°'); setT(P.v.vsi, (p.vsi || 0).toFixed(0)); setT(P.v.thr, Math.round(p.thr * 100) + '%'); P.fuel.style.width = p.fuel + '%'; setC(P.fb, 'low', p.fuel < 20);
   P.w.style.transform = 'rotate(' + (-p.roll * 57.3).toFixed(1) + 'deg) translateY(' + clamp(p.pitch * 57.3 * 0.75, -34, 34).toFixed(1) + 'px)'; const mh = mxHp(p); P.hpu.style.width = clamp(p.hp / mh * 100, 0, 100) + '%'; setC(P.hp, 'low', p.hp < mh * 0.3); setT(P.hpt, '❤️ ' + Math.ceil(Math.max(0, p.hp)) + ' / ' + mh);
   const n = navOf(p); P.g.style.display = n ? 'flex' : 'none'; if (n) { const dx = n.x - p.x, dz = n.z - p.z, ds = Math.hypot(dx, dz), a = wrapA(Math.atan2(dx, -dz) - hy); P.ga.style.transform = 'rotate(' + (a * 57.3).toFixed(0) + 'deg)'; P.ga.style.color = NC[n.c]; setT(P.gt, n.t + ' · ' + (ds > 950 ? (ds / 1000).toFixed(1) + ' กม.' : Math.round(ds / 10) * 10 + ' ม.')); }
   setT(P.s, (G.gm !== 1 ? '👥 ' + (f && p.fol.length ? 'เดินตาม ' + p.fol.length : p.pax.length + '/' + p.A.cap) + '  ' : '') + '⭐ ' + p.score + '  🪙 ' + p.sv.co + (ar ? '  💥 ' + p.kills : '')); if (ar) setT(P.am, f ? (p.rlF > 0 ? '🔄 บรรจุกระสุน...' : '🔫 ' + p.amF + '/' + mxAmF(p)) : (p.rl > 0 ? '🔄 บรรจุ...' : '🔫 ' + p.am + '/' + mxAm(p)) + '  🚀 ' + p.mi + '/' + mxMi(p) + (mxNk(p) ? '  ☢️ ' + p.nk + '/' + mxNk(p) : ''));
@@ -2636,7 +2636,7 @@ function upgPanel() {
 }
 function renderUpg() {
   const d = upgPanel(), v = S.sv[upgSeat] || S.sv[0]; d.querySelector('#upgCo').textContent = (S.sv.length > 1 && isSplit() ? 'P' + (upgSeat + 1) + ' · ' : '') + '🪙 ' + v.co + ' เหรียญ · เลเวล 1 → 5';
-  d.querySelector('#upgList').innerHTML = UPG.map(([k, n, ds]) => { const lv = v[k] || 1, pr = lv >= 5 ? null : upgPrice(lv); return '<button class="sm upgB" data-k="' + k + '" style="text-align:left;' + (pr == null || pr > v.co ? 'opacity:.6' : '') + '"><b>' + n + '</b> · Lv.' + lv + ' ' + '⭐'.repeat(lv) + '<br><small>' + ds + '</small> — <b>' + (pr == null ? 'MAX' : '🪙 ' + pr) + '</b></button>'; }).join('') + (isSplit() ? '<button class="sm" id="upgSeat">🔁 สลับผู้เล่น P' + (upgSeat + 1) + '</button>' : '');
+  const peaceUpg = (G.state === 'play' ? G.gm : S.gm) === 0; d.querySelector('#upgList').innerHTML = UPG.filter(([k]) => !(peaceUpg && k === 'uWpn')).map(([k, n, ds]) => { const lv = v[k] || 1, pr = lv >= 5 ? null : upgPrice(lv); return '<button class="sm upgB" data-k="' + k + '" style="text-align:left;' + (pr == null || pr > v.co ? 'opacity:.6' : '') + '"><b>' + n + '</b> · Lv.' + lv + ' ' + '⭐'.repeat(lv) + '<br><small>' + ds + '</small> — <b>' + (pr == null ? 'MAX' : '🪙 ' + pr) + '</b></button>'; }).join('') + (isSplit() ? '<button class="sm" id="upgSeat">🔁 สลับผู้เล่น P' + (upgSeat + 1) + '</button>' : '');
   d.querySelectorAll('.upgB').forEach((b) => b.onclick = () => buyUpg(upgSeat, b.dataset.k)); const sb = d.querySelector('#upgSeat'); if (sb) sb.onclick = () => { upgSeat = 1 - upgSeat; renderUpg(); };
 }
 function buyUpg(seat, k) {
@@ -2662,37 +2662,97 @@ function buildAirlines() {
   const info = APT.airlineInfo();
   for (const s of APT.sites) {
     if (s.airKey === info.real + '|' + APT.myAirline && s.air) continue; s.airKey = info.real + '|' + APT.myAirline;
-    if (s.air) for (const o of s.air) { W.g.remove(o.g); W.g.remove(o.b); if (o.sign) o.sign.parent && o.sign.parent.remove(o.sign); }
+    if (s.air) for (const o of s.air) { if (o.grp) W.g.remove(o.grp); if (o.sign) o.sign.parent && o.sign.parent.remove(o.sign); }
     s.air = [];
-    // gates owned by real players: gate 1 (and gate 2 if 2 players). AI fills the rest, total 10.
-    const aiGates = []; for (let g = info.real + 1; g <= 10; g++) aiGates.push(g);
-    // player airline signs at own gate(s)
+    // gates owned by real players: gate 1 (and gate 2 if 2 players). AI airlines use the rest, total 10.
     for (let g = 1; g <= info.real; g++) { const gz = s.gateZ[g - 1]; const sg = aptSign(s, ['✈ ' + APT.myAirline, 'GATE ' + g], '#ffd21f', '#102030', s.L, gz); s.air.push({ g, sign: sg }); }
-    aiGates.forEach((g, i) => {
-      const [nm, col] = AI_AIRLINES[i % AI_AIRLINES.length], gz = s.gateZ[g - 1];
-      const sg = aptSign(s, ['✈ ' + nm, 'GATE ' + g], '#' + col.toString(16).padStart(6, '0'), '#ffffff', s.L, gz);
-      const grp = new THREE.Group(), ac = [1, 3, 21, 23, 0, 4][i % 6];
-      const body = new THREE.Mesh(staticGeo(ac), new THREE.MeshPhongMaterial({ vertexColors: true, color: new THREE.Color(col).lerp(new THREE.Color(0xffffff), 0.45), shininess: 55 })); grp.add(body);
-      const b = badge(nm, '#' + col.toString(16).padStart(6, '0')); b.position.y = 11; grp.add(b);
-      W.g.add(grp);
-      s.air.push({ g, nm, col, grp, sign: sg, ph: i / Math.max(1, aiGates.length), state: 0 });
-    });
+    for (let g = info.real + 1; g <= 10; g++) { const [nm, col] = AI_AIRLINES[(g - info.real - 1) % AI_AIRLINES.length], gz = s.gateZ[g - 1]; const sg = aptSign(s, ['✈ ' + nm, 'GATE ' + g], '#' + col.toString(16).padStart(6, '0'), '#ffffff', s.L, gz); s.air.push({ g, sign: sg }); }
   }
+  // ONE global fleet of AI airliners (10 - real players), spread over ALL airports on the map, flying airport-to-airport routes
+  const live = APT.sites.filter((s) => W && W.sites.includes(s) && s.gateZ && s.rwy && s.L);
+  const key = info.real + '|' + APT.myAirline + '|' + (W ? W.i : -1) + '|' + live.length;
+  if (APT.fleet && APT.fleet.key === key) return;
+  if (APT.fleet) for (const a of APT.fleet.planes) { if (a.grp.parent) a.grp.parent.remove(a.grp); }
+  const planes = [];
+  for (let i = 0; i < info.ai; i++) {
+    const g = info.real + 1 + i, [nm, col] = AI_AIRLINES[i % AI_AIRLINES.length];
+    const grp = new THREE.Group(), ac = [1, 3, 21, 23, 0, 4][i % 6];
+    const body = new THREE.Mesh(staticGeo(ac), new THREE.MeshPhongMaterial({ vertexColors: true, color: new THREE.Color(col).lerp(new THREE.Color(0xffffff), 0.45), shininess: 55 })); grp.add(body);
+    const b = badge(nm, '#' + col.toString(16).padStart(6, '0')); b.position.y = 11; grp.add(b);
+    if (W) W.g.add(grp);
+    planes.push({ i, g, nm, col, grp, ph: i / Math.max(1, info.ai) });
+  }
+  APT.fleet = { key, planes, live };
 }
 function aptSign(s, lines, bg, fg, L, gz) { return L.sign(s.det, lines, bg, fg, 10, 2.6, MEGA.XF + 0.35, s.h + 11, gz, Math.PI / 2); }
+// ---------- AI airline flight cycle: park at gate -> taxi to own runway -> take off -> cruise to ANOTHER airport -> land -> taxi to gate -> next airport ----------
+const AIR_LEG = 170; // seconds per airport-to-airport leg
+function airLocalYaw(s, dlx, dlz) { return s.rot ? Math.atan2(-dlz, -dlx) : Math.atan2(dlx, -dlz); }
+function airGroundPath(s, g, arrive) {
+  // returns local waypoints [lx, lz] from gate to runway line-up (departure) — reversed for arrival
+  const gz = s.gateZ[g - 1], XA = s.taxiXA || 84, XC = -128, cx = s.rwy[g - 1], e = gz >= 0 ? 1 : -1;
+  const dep = [[160, gz], [XA, gz], [XA, e * 545], [cx, e * 545], [cx, e * 440]];
+  if (!arrive) return dep;
+  // arrival: touchdown & rollout along the runway (same direction as departure), exit at ±300 onto collector, to apron taxiway, to gate
+  return [[cx, -e * 120], [cx, -e * 300], [XC, -e * 300], [XA, -e * 300], [XA, gz], [160, gz]];
+}
+function airPathLen(P) { let L = 0; for (let k = 1; k < P.length; k++) L += Math.hypot(P[k][0] - P[k - 1][0], P[k][1] - P[k - 1][1]); return L; }
+function airAlong(P, d) { // point + direction at distance d along polyline
+  for (let k = 1; k < P.length; k++) { const dx = P[k][0] - P[k - 1][0], dz = P[k][1] - P[k - 1][1], l = Math.hypot(dx, dz); if (d <= l || k === P.length - 1) { const f = l > 0 ? clamp(d / l, 0, 1) : 0; return [P[k - 1][0] + dx * f, P[k - 1][1] + dz * f, dx, dz]; } d -= l; }
+  return [P[0][0], P[0][1], 0, 1];
+}
+function airPose(a, t, live) {
+  const n = live.length, u = t / AIR_LEG + a.ph * 1.0, leg = Math.floor(u), f = u - leg;
+  const from = live[((a.i + leg) % n + n) % n]; let to = live[((a.i + leg + 1) % n + n) % n]; if (to === from && n > 1) to = live[(a.i + leg + 1) % n];
+  const g = a.g, out = { from, to, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, phase: '' };
+  const setL = (s, lx, lz, dlx, dlz, alt, pitch) => { const w = s.L.p(lx, lz); out.x = w[0]; out.z = w[1]; out.y = s.h + alt; out.yaw = airLocalYaw(s, dlx, dlz); out.pitch = pitch || 0; };
+  const D = airGroundPath(from, g, false), LD = airPathLen(D);
+  const gzF = from.gateZ[g - 1], eF = gzF >= 0 ? 1 : -1, cxF = from.rwy[g - 1];
+  const gzT = to.gateZ[g - 1], eT = gzT >= 0 ? 1 : -1, cxT = to.rwy[g - 1];
+  const sm = (x) => x * x * (3 - 2 * x);
+  if (f < 0.08) { // 1. parked at gate, nose toward the terminal
+    out.phase = 'park'; setL(from, 160, gzF, 1, 0, 0, 0);
+  } else if (f < 0.22) { // 2. taxi out to own runway
+    out.phase = 'taxi-out'; const q = airAlong(D, sm((f - 0.08) / 0.14) * LD); setL(from, q[0], q[1], q[2], q[3], 0, 0);
+  } else if (f < 0.32) { // 3. takeoff roll + rotate + climb out along runway direction
+    out.phase = 'takeoff'; const k = (f - 0.22) / 0.10, dd = -eF; // direction along lz
+    const roll = Math.min(1, k / 0.45), lz = eF * 440 + dd * (roll * roll * 520 + Math.max(0, k - 0.45) / 0.55 * 900);
+    const alt = k < 0.5 ? 0 : Math.pow((k - 0.5) / 0.5, 1.6) * 170;
+    setL(from, cxF, lz, 0, dd, alt, k < 0.42 ? 0 : k < 0.6 ? 0.2 : 0.14);
+  } else if (f < 0.66) { // 4. cruise across the map to the destination airport
+    out.phase = 'cruise'; const k = (f - 0.32) / 0.34;
+    const p0 = from.L.p(cxF, -eF * 980), p1 = to.L.p(cxT, eT * 1900);
+    const dx = p1[0] - p0[0], dz = p1[1] - p0[1], dist = Math.hypot(dx, dz) || 1, side = (a.i % 2 ? 1 : -1) * Math.min(900, dist * 0.18);
+    const bend = Math.sin(k * Math.PI) * side, px = -dz / dist, pz = dx / dist;
+    const x = lerp(p0[0], p1[0], sm(k)) + px * bend, z = lerp(p0[1], p1[1], sm(k)) + pz * bend;
+    const cruise = 260 + (a.i % 3) * 40, alt0 = from.h + 170, altA = to.h + 150;
+    const alt = k < 0.25 ? lerp(alt0, cruise, sm(k / 0.25)) : k > 0.75 ? lerp(cruise, altA, sm((k - 0.75) / 0.25)) : cruise;
+    out.x = x; out.z = z; out.y = alt;
+    const k2 = Math.min(1, k + 0.01), bend2 = Math.sin(k2 * Math.PI) * side, x2 = lerp(p0[0], p1[0], sm(k2)) + px * bend2, z2 = lerp(p0[1], p1[1], sm(k2)) + pz * bend2;
+    out.yaw = Math.hypot(x2 - x, z2 - z) > 0.01 ? Math.atan2(x2 - x, -(z2 - z)) : Math.atan2(dx, -dz);
+    out.pitch = k < 0.25 ? 0.08 : k > 0.75 ? -0.05 : 0;
+    const turn = Math.cos(k * Math.PI) * side; out.roll = clamp(turn / 2500, -0.35, 0.35) * (k > 0.05 && k < 0.95 ? 1 : 0);
+  } else if (f < 0.76) { // 5. approach + land on destination runway
+    out.phase = 'land'; const k = (f - 0.66) / 0.10, dd = -eT;
+    const start = eT * 1900, touch = eT * 380, end = -eT * 120;
+    let lz, alt, pitch;
+    if (k < 0.6) { const q = k / 0.6; lz = lerp(start, touch, q); alt = lerp(150, 0, q * q * 0.3 + q * 0.7); pitch = -0.05; }
+    else { const q = (k - 0.6) / 0.4; lz = lerp(touch, end, 1 - (1 - q) * (1 - q)); alt = 0; pitch = q < 0.3 ? 0.06 : 0; }
+    setL(to, cxT, lz, 0, dd, alt, pitch);
+  } else if (f < 0.92) { // 6. taxi in to the gate
+    out.phase = 'taxi-in'; const A = airGroundPath(to, g, true), LA = airPathLen(A); const q = airAlong(A, sm((f - 0.76) / 0.16) * LA); setL(to, q[0], q[1], q[2], q[3], 0, 0);
+  } else { // 7. parked at destination gate
+    out.phase = 'park'; setL(to, 160, gzT, 1, 0, 0, 0);
+  }
+  return out;
+}
 function tickAirlines(s, t) {
-  if (!s.air) return; const XA = s.taxiXA || 84;
-  for (const a of s.air) { if (!a.grp) continue; const gz = s.gateZ[a.g - 1];
-    // cycle: park at gate -> taxi out along turnoff -> taxi along apron taxiway -> back -> park
-    const u = (t * 0.012 + a.ph) % 1; let lx, lz, face;
-    if (u < 0.45) { lx = 160; lz = gz; face = 'gate'; }
-    else if (u < 0.55) { const f = (u - 0.45) / 0.1; lx = lerp(160, XA, f); lz = gz; face = 'out'; }
-    else if (u < 0.75) { const f = (u - 0.55) / 0.2; lx = XA; lz = gz + Math.sin(f * Math.PI) * 120 * (gz > 0 ? -1 : 1); face = 'taxi'; }
-    else if (u < 0.85) { const f = (u - 0.75) / 0.1; lx = lerp(XA, 160, f); lz = gz; face = 'in'; }
-    else { lx = 160; lz = gz; face = 'gate'; }
-    const w = s.L.p(lx, lz); a.grp.position.set(w[0], s.h, w[1]);
-    const yaw = face === 'taxi' ? s.L.yaw + (gz > 0 ? Math.PI : 0) : face === 'out' ? s.L.yaw - Math.PI / 2 : s.L.yaw + Math.PI / 2;
-    a.grp.rotation.y = -yaw; a.lx = lx; a.lz = lz;
+  const F = APT.fleet; if (!F || !F.planes.length) return;
+  const live = W.sites.filter((q) => q.mega && q.gateZ && q.rwy && q.L); if (!live.length) return;
+  for (const a of F.planes) {
+    const o = airPose(a, t, live);
+    a.grp.position.set(o.x, o.y, o.z); a.grp.rotation.set(o.pitch, -o.yaw, o.roll, 'YXZ');
+    a.phase = o.phase; a.from = o.from.code; a.to = o.to.code; a.alt = o.y - Math.min(o.from.h, o.to.h);
   }
 }
 function addAirlineInput() {
@@ -2827,7 +2887,7 @@ function clearGame() { for (const p of G.P) freeP(p); G.P = []; if (G.ai) { free
 function startGame(mode) {
   clearPV(); pvKey = ''; clearGame(); G.mode = mode; G.online = mode === 'online'; G.map = S.map; loadMap(S.map); for (const f of W.forts) f.own = 0; G.wave = 1; G.waveT = 0; buildSpares(); buildEnemies(); initGroups(); G.paused = false; G.flipP2 = false; G.t = Math.max(1, G.t); clearInput(); for (const P of PANES) P.big = false;
   const L = G.online ? NET.ros.map((r) => [r.slot, r.ac, r.pl, r.id === NET.id, 0]) : mode === '2p' ? [[0, S.ac[0], S.pl[0], true, 0], [1, S.ac[1], S.pl[1], true, 1]] : [[0, S.ac[0], S.pl[0], true, 0]];
-  for (const q of L) { const p = newP(q[0], q[1], q[2], q[3], q[4]); spawnAt(p, W.sites[0], q[0], q[3] && S.foot); if (q[3]) { p.grace = 20; say(p, p.foot ? '🚶 เดินเข้าสนามบินได้เลย! 🔑 เครื่องบินจอดรออยู่' : p.A.k === 'h' ? '🚁 กด ⬆ ค้างเพื่อขึ้นบิน' : '✈️ กด ⬆ เร่ง แล้วดันจอยขึ้นเพื่อบิน', 4); } G.P.push(p); } if (mode === '1p') G.ai = mkAI(G.P[0]);
+  for (const q of L) { const p = newP(q[0], q[1], q[2], q[3], q[4]); spawnAt(p, W.sites[0], q[0], q[3] && S.foot); if (q[3]) { p.grace = 20; say(p, p.foot ? '🚶 เดินเข้าสนามบินได้เลย! 🔑 เครื่องบินจอดรออยู่' : p.A.k === 'h' ? '🚁 กด ⬆ ค้างเพื่อขึ้นบิน' : '✈️ กด ⬆ เร่ง แล้วดันจอยขึ้นเพื่อบิน', 4); } G.P.push(p); } // 1P: no AI wingman following the player; the 9 AI airlines (20_airport_life.js) fly independently on their own gates
   G.state = 'play'; show(null); $('menu').classList.add('hidden'); document.body.classList.remove('p2flip'); document.body.classList.toggle('split', mode === '2p'); document.body.classList.toggle('online', G.online); document.body.classList.add('play'); resize(); sfx.start(); wakeLock();
 }
 let wl = null; function wakeLock() { try { if (navigator.wakeLock && !document.hidden) navigator.wakeLock.request('screen').then((l) => { wl = l; }).catch(() => {}); } catch (e) {} } document.addEventListener('visibilitychange', () => { if (!document.hidden && G.state === 'play') wakeLock(); });
@@ -2901,3 +2961,76 @@ window.__sky = { onCapture, pickLock, fireMissile, nukeBoom, TUT, tutNext, start
 </script>
 </body>
 </html>
+
+// ======================= FRIEND BOARDING: ride another real player's airplane (p.ride = host slot) =======================
+const riding = (p) => !!p && p.ride != null && p.ride >= 0;
+const rideHost = (p) => riding(p) ? G.P.find((q) => q.slot === p.ride && q !== p) || null : null;
+function rideCraft(h) { if (!h) return null; if (!h.foot) return { x: h.x, y: h.y, z: h.z, yaw: h.yaw, pitch: h.pitch, roll: h.roll, gnd: !!h.gnd, spd: h.spd }; const c = h.cr; return c ? { x: c.x, y: c.y, z: c.z, yaw: c.yaw, pitch: 0, roll: 0, gnd: !(c.fly && !c.gnd), spd: c.spd || 0 } : null; }
+function rideTarget(p) {
+  if (!p || !p.foot || riding(p) || p.dead > 0 || G.P.length < 2) return null; let b = null, bd = 22;
+  for (const h of G.P) { if (h === p || riding(h) || h.dead > 0) continue; const c = rideCraft(h); if (!c || !c.gnd || c.spd > 9) continue; const d = Math.hypot(c.x - p.x, c.z - p.z); if (d < bd && Math.abs(c.y - p.y) < 12) { bd = d; b = h; } }
+  return b;
+}
+function rideBoard(p, h) {
+  h = h || rideTarget(p); if (!p || !h || !p.foot || riding(p)) return false;
+  p.ride = h.slot; p.inCabin = true; p.rideOut = false; p.sit = -1; p.cx = 0; p.cy = 0; p.cz = cabOf(p).L.zC0 + 1.6; p.cyaw = 0; p.ccy = 0; p.cvy = 0; p.cg = true; p.camOk = false; p.shop = null; p.vx = p.vy = p.vz = 0;
+  rideFollow(p); sfx.board(); say(p, '✈️ ขึ้นเครื่องของ P' + (h.slot + 1) + ' แล้ว! นั่งไปด้วยกันได้เลย', 2.6, 'ok'); if (h.local) say(h, '👥 P' + (p.slot + 1) + ' ขึ้นมาบนเครื่องของคุณแล้ว!', 2.4, 'ok'); return true;
+}
+function rideFollow(p) { const h = rideHost(p), c = rideCraft(h); if (!c) return false; p.x = c.x; p.y = c.y; p.z = c.z; p.yaw = c.yaw; p.pitch = c.pitch; p.roll = c.roll; p.gnd = c.gnd; p.spd = c.spd; p.vx = p.vy = p.vz = 0; return true; }
+function rideLeave(p, why) {
+  if (!riding(p)) return; const h = rideHost(p), c = rideCraft(h) || { x: p.x, y: p.y, z: p.z, yaw: p.yaw, gnd: p.gnd }; const air = !c.gnd;
+  p.ride = -1; p.inCabin = false; p.sit = -1; p.rideOut = false; p.foot = true; if (!p.cr) p.cr = { x: p.x, y: p.y, z: p.z, yaw: p.yaw };
+  const sx = Math.cos(c.yaw), sz = Math.sin(c.yaw), wd = 9; p.x = c.x + sx * wd; p.z = c.z + sz * wd; p.vx = p.vz = 0; p.camOk = false; p.camP = 0; p.tr = [];
+  if (air) { p.y = c.y; p.chute = true; p.gnd = false; p.vy = 1; p.vx = sx * 4; p.vz = sz * 4; p.spd = 4; sfx.jump(); say(p, why || '🪂 กระโดดร่มลงจากเครื่องเพื่อนแล้ว! ลอยลงพื้นอย่างปลอดภัย', 2.8, 'ok'); }
+  else { const g = W.ground(p.x, p.z, c.y + 1, 1.5); p.y = Math.abs(g - c.y) < 4 ? g : c.y; p.chute = false; p.gnd = true; p.spd = 0; sfx.board(); say(p, why || '🚪 ลงจากเครื่องเพื่อนแล้ว!', 2.2, 'ok'); }
+  p.hp = Math.min(p.hp, mxHp(p)) || mxHp(p);
+}
+function rideTick() {
+  if (G.state !== 'play') return;
+  for (const p of G.P) {
+    if (!riding(p)) continue;
+    if (p.local && p.dead > 0) { p.ride = -1; p.inCabin = false; continue; }
+    const h = rideHost(p);
+    if (!h || h.dead > 0 || riding(h)) { if (p.local) rideLeave(p, '🪂 เครื่องของเพื่อนไม่อยู่แล้ว! กางร่มชูชีพลงพื้นอย่างปลอดภัย'); else p.ride = -1; continue; }
+    if (p.local) { if (!p.inCabin) p.inCabin = true; rideFollow(p); } else { p.x = h.foot && h.cr ? h.cr.x : h.x; }
+  }
+}
+// cabin of the host's aircraft for riders; show friends riding along
+{ const _cabOf = cabOf; cabOf = function (p) { const h = rideHost(p); if (!h) return _cabOf(p); const i = Math.max(0, locals().indexOf(p)); let C = CABINS[i]; if (!C || C.ac !== h.ac || C.pl !== p.pl) C = buildCabin({ A: h.A, ac: h.ac, pl: p.pl, slot: p.slot }, i); return C; }; }
+{ const _cu = cabinUpdate; cabinUpdate = function (C, p, dt) {
+  _cu(C, p, dt); const owner = riding(p) ? rideHost(p) : p; const fr = owner ? G.P.filter((q) => q !== p && riding(q) && q.ride === owner.slot && !(q.dead > 0)) : [];
+  if (!C.frW) C.frW = []; while (C.frW.length < fr.length) { const w = makeWalker(0); w.root.scale.setScalar(0.6); C.g.add(w.root); C.frW.push(w); }
+  C.frW.forEach((w, k) => { const q = fr[k]; w.root.visible = !!q && !(q.sit >= 0); if (!q || q.sit >= 0) return; const L = C.L; w.root.position.set(clamp(q.cx || 0, -L.hw + 0.3, L.hw - 0.3), q.cy || 0, clamp(q.cz == null ? L.zC0 + 2 : q.cz, L.z0 + 1, L.z1 - 0.3)); w.root.rotation.y = -(q.cyaw || 0); });
+  if (owner) { const n = Math.min(owner.pax.length, C.L.seats.length); C.pax.forEach((o, k) => { if (k < n && !(owner.sit === k && owner === p)) o.visible = true; }); }
+}; }
+{ const _sv = syncVis; syncVis = function (p, dt) { _sv(p, dt); if (riding(p)) { p.W.root.visible = false; p.sh2.visible = false; } }; }
+{ const _pc = placeCam; placeCam = function (c, p, asp, dt, flip) {
+  if (riding(p) && p.rideOut) { const h = rideHost(p), s = p.foot; p.foot = false; if (h) p.M.D = h.M.D; try { _pc(c, p, asp, dt, flip); } finally { p.foot = s; } return; } _pc(c, p, asp, dt, flip); }; }
+{ const _dv = drawView; drawView = function (c, p, x, y, w, h, flip) { if (riding(p) && p.rideOut) { const s = p.inCabin; p.inCabin = false; try { _dv(c, p, x, y, w, h, flip); } finally { p.inCabin = s; } return; } _dv(c, p, x, y, w, h, flip); }; }
+{ const _sl = stepLocal; stepLocal = function (p, dt) {
+  if (riding(p)) { const n = Math.ceil(dt / 0.021), h = dt / n; if (!(p.dead > 0)) for (let k = 0; k < n; k++) stepCabin(p, h); rideFollow(p); around(p, dt); if (p.fla > 0) p.fla -= dt; return; } _sl(p, dt); }; }
+{ const _ss = sendState; sendState = function (p) { _ss(p); }; }
+// piggyback ride state onto outgoing state packets
+{ const _ns = netSend; netSend = function (m) { if (m && m.t === 's') { const p = G.P.find((q) => q.local && q.slot === m.s); if (p) { m.rd = riding(p) ? p.ride : -1; if (riding(p)) { m.cx = r2(p.cx || 0); m.cz = r2(p.cz || 0); m.st = p.sit == null ? -1 : p.sit; } } } return _ns(m); }; }
+{ const _rx = rxState; rxState = function (p, m, at) { _rx(p, m, at); p.ride = m.rd == null ? -1 : m.rd | 0; if (riding(p)) { if (Number.isFinite(m.cx)) p.cx = m.cx; if (Number.isFinite(m.cz)) p.cz = m.cz; p.sit = m.st == null ? -1 : m.st; } }; }
+// ---- buttons + badges ----
+function rideMk(P, cls, css) { let b = P.d.querySelector('.' + cls); if (!b) { b = document.createElement('button'); b.className = cls; b.style.cssText = 'position:absolute;z-index:7;font:900 15px Tahoma,sans-serif;color:#fff;border:3px solid #fff;border-radius:14px;padding:8px 12px;pointer-events:auto;touch-action:none;' + css; b.addEventListener('pointerdown', (ev) => { ev.preventDefault(); ev.stopPropagation(); const p = locals()[P.i]; if (!p || G.paused) return; if (cls === 'rideGo') rideBoard(p); else if (cls === 'rideExit') rideLeave(p); else if (cls === 'rideView') { p.rideOut = !p.rideOut; p.camOk = false; } }); P.d.appendChild(b); } return b; }
+function rideHud() {
+  rideTick(); if (G.state !== 'play') return;
+  locals().forEach((p, i) => { const P = PANES[i]; if (!P || !P.d) return;
+    const go = rideMk(P, 'rideGo', 'left:50%;bottom:200px;transform:translateX(-50%);background:linear-gradient(180deg,#36c46a,#1b8a43);font-size:17px;padding:11px 18px');
+    const ex = rideMk(P, 'rideExit', 'right:8px;bottom:calc(var(--o) + 232px);width:160px;background:linear-gradient(180deg,#ff8a3c,#d4551a)');
+    const vw = rideMk(P, 'rideView', 'right:8px;bottom:calc(var(--o) + 282px);width:160px;background:linear-gradient(180deg,#4fb4ff,#1565c0)');
+    let bg = P.d.querySelector('.rideB'); if (!bg) { bg = document.createElement('div'); bg.className = 'rideB'; bg.style.cssText = 'position:absolute;left:50%;top:64px;transform:translateX(-50%);z-index:6;font:900 14px Tahoma,sans-serif;color:#fff;background:#0009;border:2px solid #fff8;border-radius:12px;padding:4px 10px;pointer-events:none;white-space:nowrap'; P.d.appendChild(bg); }
+    const t = rideTarget(p); go.style.display = t ? '' : 'none'; if (t) setT(go, '✈️ ขึ้นเครื่องของ P' + (t.slot + 1));
+    const r = riding(p), h = rideHost(p); ex.style.display = vw.style.display = r ? '' : 'none';
+    if (r) { const c = rideCraft(h); setT(ex, c && !c.gnd ? '🪂 กระโดดร่มลง' : '🚪 ลงจากเครื่องเพื่อน'); setT(vw, p.rideOut ? '🚶 มุมมองในห้องโดยสาร' : '👁️ มุมมองนอกเครื่อง');
+      for (const n of ['exit', 'cab', 'ej', 'use']) { const e = P.bt[n]; if (e) e.style.display = 'none'; } if (p.rideOut) for (const n of ['seat', 'hi']) { const e = P.bt[n]; if (e) e.style.display = 'none'; } }
+    const pals = G.P.filter((q) => q !== p && riding(q) && q.ride === p.slot).map((q) => 'P' + (q.slot + 1));
+    const txt = r ? '✈️ นั่งเครื่องของ P' + (p.ride + 1) : pals.length ? '👥 เพื่อนอยู่บนเครื่อง (' + pals.join(', ') + ')' : '';
+    setT(bg, txt); bg.style.display = txt ? '' : 'none';
+  });
+}
+{ const _hd = hud; hud = function (P, p) { _hd(P, p); }; }
+setInterval(rideHud, 60);
+setTimeout(() => { if (window.__sky) Object.assign(window.__sky, { rideTarget, rideBoard, rideLeave, rideHost, riding }); }, 0);
