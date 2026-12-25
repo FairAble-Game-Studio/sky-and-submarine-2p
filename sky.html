@@ -1152,15 +1152,31 @@ function stepFly(p, h) {
   if (pl) {
     p.thr = clamp(p.thr + (I.up ? 0.75 : 0) * h - (I.dn ? 1.1 : 0) * h, 0, 1); p.col = p.thr; const tgt = Math.max(p.thr, I.boost ? 1 : 0) * V * bst;
     if (p.gnd) {
-      if (tgt > p.spd) p.spd += Math.min(tgt - p.spd, A.acc * 1.5 * h * (I.boost ? 1.5 : 1)); else p.spd -= Math.min(p.spd - tgt, (p.thr < 0.05 ? (W.siteAt(p.x, p.z) || {}).cv ? 60 : 24 : 9) * h); let rev = 0; if (p.thr < 0.02 && I.dn && p.spd < 1) rev = -5;
-      p.yaw += I.x * h * (1.25 - clamp(p.spd / V, 0, 0.75)); const k = p.spd + rev, f = pl ? 1 : 1; p.vx = Math.sin(p.yaw) * k; p.vz = -Math.cos(p.yaw) * k; p.vy = 0; p.pitch = lerp(p.pitch, 0, h * 5); p.roll = lerp(p.roll, 0, h * 6);
-      const vr = Math.min(36, A.v * 0.3); if (p.spd > vr && (I.y > 0.12 || (ez && p.spd > V * 0.55))) { p.gnd = false; p.y += 0.3; p.vy = 5; p.pitch = 0.1; p.air = 0; if (!p.took) { p.took = 1; say(p, '🛫 ขึ้นบินแล้ว!', 1.6, 'ok'); } }
+      if (tgt > p.spd) p.spd += Math.min(tgt - p.spd, A.acc * 1.5 * (0.62 + 0.38 * clamp(p.spd / Math.max(1, Math.max(42, A.v * 0.45)), 0, 1)) * h * (I.boost ? 1.5 : 1)); else p.spd -= Math.min(p.spd - tgt, (p.thr < 0.05 ? (W.siteAt(p.x, p.z) || {}).cv ? 60 : 24 : 9) * h); let rev = 0; if (p.thr < 0.02 && I.dn && p.spd < 1) rev = -5;
+      p.yaw += I.x * h * (1.25 - clamp(p.spd / V, 0, 0.75)); const k = p.spd + rev, f = pl ? 1 : 1; p.vx = Math.sin(p.yaw) * k; p.vz = -Math.cos(p.yaw) * k; p.vy = 0; p.roll = lerp(p.roll, 0, h * 6);
+      const vr = Math.max(42, A.v * 0.45), agile = A.c === 1 || A.a >= 1.2, rotP = agile ? 0.24 : 0.2;
+      const pull = I.y > 0.12, autoR = (I.up || I.boost) && p.spd > vr * 1.15, rotating = p.spd >= vr && (pull || autoR);
+      p.pitch = lerp(p.pitch, rotating ? rotP * clamp((p.spd - vr * 0.92) / (vr * 0.2), 0.35, 1) : 0, Math.min(1, h * (rotating ? 1.5 : 5))); // smooth nose-up rotation on the wheels
+      if (p.spd > V * 0.35 && p.thr > 0.3 && !p.toRoll) { p.toRoll = 1; say(p, '🛫 เร่งเครื่องบนรันเวย์...', 1.6); }
+      if (p.spd >= vr && !p.toVR) { p.toVR = 1; say(p, '✈️ V1! ค่อย ๆ ดึงหัวขึ้น!', 1.8, 'ok'); }
+      if (p.spd >= vr && p.pitch > 0.07 && (pull || autoR)) { p.gnd = false; p.y += 0.12; p.vy = Math.max(0.8, Math.sin(p.pitch) * p.spd * 0.25); p.air = 0; p.toCl = 1; p.toUp = 0; if (!p.took) { p.took = 1; } }
     } else {
       p.air = (p.air || 0) + h; const vmin = ez ? A.v * 0.3 : 0, tv = Math.max(tgt, vmin); p.spd += clamp(tv - p.spd, -A.acc * 0.9 * h, A.acc * 1.4 * h * (I.boost ? 1.5 : 1)); if (!ez) p.spd -= Math.sin(p.pitch) * 8 * h; const low2 = p.y - gl;
-      if (ez) { p.pitch += clamp(I.y * 0.72 - p.pitch, -1.6 * h * A.a, 1.6 * h * A.a); p.roll += clamp(I.x * 1.0 - p.roll, -2.6 * h * A.a, 2.6 * h * A.a); p.yaw += Math.sin(p.roll) * 0.95 * A.a * h; }
+      if (p.toCl) { p.roll += clamp(I.x * 1.0 - p.roll, -2.6 * h * A.a, 2.6 * h * A.a); p.yaw += Math.sin(p.roll) * 0.95 * A.a * h; } // VG-27: climb block below owns pitch
+      else if (ez) { p.pitch += clamp(I.y * 0.72 - p.pitch, -1.6 * h * A.a, 1.6 * h * A.a); p.roll += clamp(I.x * 1.0 - p.roll, -2.6 * h * A.a, 2.6 * h * A.a); p.yaw += Math.sin(p.roll) * 0.95 * A.a * h; }
       else { p.pitch = clamp(p.pitch + I.y * 1.1 * A.a * h - (Math.abs(p.roll) > 1.2 ? 0.2 * h : 0), -1.25, 1.25); p.roll = wrapA(p.roll + I.x * 2.0 * A.a * h); p.yaw += Math.sin(p.roll) * 0.9 * A.a * h; }
       const st = clamp((p.spd - A.v * 0.2) / (A.v * 0.09), 0, 1); let vy = lerp(-13, p.spd * Math.sin(p.pitch), st) - (p.thr < 0.12 && !I.boost ? 4 : 0); if (ez) { if (low2 < 26 && p.air > 1.5) vy = Math.max(vy, -1.6 - low2 * 0.32); if (p.y > CEIL - 120 && vy > 0) vy *= clamp((CEIL - p.y) / 120, 0, 1); } p.stall = !ez && st < 0.6;
-      p.vy = lerp(p.vy, vy, Math.min(1, h * 5)); const ch = p.spd * Math.cos(p.pitch); p.vx = Math.sin(p.yaw) * ch; p.vz = -Math.cos(p.yaw) * ch;
+      if (p.toCl) { // VG-27: silky initial climb, gentle diagonal like the AI airliners
+        const agile2 = A.c === 1 || A.a >= 1.2, maxP = agile2 ? 0.38 : 0.32, base = agile2 ? 0.25 : 0.21;
+        let want;
+        if (I.y > 0.12) want = Math.min(maxP, Math.max(base, I.y * 0.72)); else if (I.y < -0.12) want = Math.max(-0.2, I.y * 0.5); else if (low2 > 45 && !(I.up || I.boost)) want = 0.04; else want = base;
+        const rate = (agile2 ? 0.5 : 0.36) * h; p.pitch += clamp(want - p.pitch, -rate, rate);
+        if (p.pitch > maxP) p.pitch = lerp(p.pitch, maxP, Math.min(1, h * 3));
+        vy = p.spd * Math.sin(Math.max(p.pitch, -0.2)); if (low2 < 3 && vy < 0.5) vy = 0.5;
+        if (!p.toUp && low2 > 8) { p.toUp = 1; say(p, '☁️ กำลังไต่ระดับความสูง!', 1.8, 'ok'); }
+        if (low2 > 150 || p.air > 16 || (I.y < -0.12 && low2 > 20)) { p.toCl = 0; }
+      }
+      p.vy = lerp(p.vy, vy, Math.min(1, h * (p.toCl ? 2.2 : 5))); const ch = p.spd * Math.cos(p.pitch); p.vx = Math.sin(p.yaw) * ch; p.vz = -Math.cos(p.yaw) * ch;
     }
   } else {
     const ac = ez ? 2.2 : 0.9, f = I.y * V * bst * (I.y < 0 ? 0.5 : 1), tx = Math.sin(p.yaw), tz = -Math.cos(p.yaw); p.thr = 0.5 + 0.5 * Math.abs(I.y); p.col = 0.45 + (I.up ? 0.4 : 0) - (I.dn ? 0.2 : 0);
@@ -1175,7 +1191,7 @@ function stepFly(p, h) {
   if (p.gnd) { if (wt && !A.sea) { if (g < -0.5) { p.x -= p.vx * h * 2; p.z -= p.vz * h * 2; p.spd = 0; p.thr = 0; if (p.bump <= 0) { p.bump = 1.5; say(p, '🌊 ข้างหน้าเป็นน้ำ เลี้ยวกลับนะ', 1.6); } } else p.y = Math.max(g, 0); } else if (p.y - fl > 2.2) { p.gnd = false; p.vy = 0; } else if (fl - p.y > 2.4) { p.x -= p.vx * h * 2; p.z -= p.vz * h * 2; p.spd *= 0.5; } else p.y = fl; }
   else if (p.y <= fl) {
     if (wt && !A.sea) { if (ez) { p.y = fl; p.vy = Math.max(0, p.vy); if (p.pitch < 0) p.pitch *= 0.9; } else { hurt(p, 999, 'fall'); if (!p.dead) die(p); } }
-    else { const rise = fl - (p.y - p.vy * h), v = p.vy; if (pl && rise > 1.6 && p.spd > 30) { hitWall(p, p.spd); p.y = fl + 1.5; p.pitch = Math.max(p.pitch, 0.35); p.vy = 14; } else if (v < -13 || (!ez && Math.abs(p.roll) > 0.7)) { hitWall(p, 40); p.y = fl + 0.5; p.vy = 5; p.roll *= 0.3; } else { p.y = fl; p.gnd = true; p.vy = 0; p.roll = 0; sfx.thud(0.2); if (p.took) { p.took = 0; const s = W.siteAt(p.x, p.z); say(p, s ? '🛬 ลงจอด ' + s.fl + ' ' + s.code + ' ' + s.n : '🛬 ลงจอดนิ่มมาก!', 2.2, 'ok'); } } }
+    else { const rise = fl - (p.y - p.vy * h), v = p.vy; if (pl && rise > 1.6 && p.spd > 30) { hitWall(p, p.spd); p.y = fl + 1.5; p.pitch = Math.max(p.pitch, 0.35); p.vy = 14; } else if (v < -13 || (!ez && Math.abs(p.roll) > 0.7)) { hitWall(p, 40); p.y = fl + 0.5; p.vy = 5; p.roll *= 0.3; } else { p.y = fl; p.gnd = true; p.vy = 0; p.roll = 0; sfx.thud(0.2); p.toRoll = 0; p.toVR = 0; p.toCl = 0; if (p.took) { p.took = 0; const s = W.siteAt(p.x, p.z); say(p, s ? '🛬 ลงจอด ' + s.fl + ' ' + s.code + ' ' + s.n : '🛬 ลงจอดนิ่มมาก!', 2.2, 'ok'); } } }
   }
   if (Math.abs(p.x) > BOUND || Math.abs(p.z) > BOUND) { p.x = clamp(p.x, -BOUND, BOUND); p.z = clamp(p.z, -BOUND, BOUND); const c = Math.atan2(-p.x, p.z); p.yaw += clamp(wrapA(c - p.yaw), -1, 1) * h * 3; if (p.msgT <= 0) say(p, '🌍 สุดขอบโลกแล้ว เลี้ยวกลับกัน', 1.6); }
 }
