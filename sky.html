@@ -1862,6 +1862,9 @@ function cabLayout(p) {
     L.st = { x0: hw - 1.0, x1: hw - 0.04, z0: zC1 - 2.3, z1: Math.min(z1 - 0.3, zC1 + 1.25) };
     const zEnd = L.st.z0 - 0.55;
     for (let z = zC0 + 0.75; z < zEnd; z += 1.2) for (const x of [-1.22, 1.22]) seats.push({ x, z, s: Math.sign(x), y: L.uh, up: 1 });
+    // keep the staircase entrance + the stair run clear: drop lower-deck seats on the RIGHT side from just before the stair bottom to the rear
+    const cut = L.st.z0 - 1.15;
+    for (let i = seats.length - 1; i >= 0; i--) { const q = seats[i]; if (!q.up && q.x > 0 && q.z + 0.36 > cut) seats.splice(i, 1); }
   }
   return L;
 }
@@ -2023,17 +2026,15 @@ function cabFloorAt(L, x, z, y) {
 }
 function cabDeckCollide(p, L, ox, oz, oy) {
   const S = L.st, uh = L.uh, inS = (x) => x > S.x0 - 0.05;
-  // lower deck: the solid staircase body blocks its side; climb on only from the bottom (front) end
-  if (oy < uh * 0.45 && inS(p.cx) && p.cz > S.z0 + 0.12 && !(inS(ox) && oz > S.z0 + 0.02)) {
-    if (inS(ox)) p.cz = Math.min(p.cz, S.z0 + 0.1); else if (oz <= S.z0 + 0.12 && !inS(ox)) { /* entering from the bottom */ } else p.cx = S.x0 - 0.06;
-  }
+  // lower deck: step onto the staircase from its bottom (front) end OR straight from the aisle across its open left side
+  // (walking diagonally from the centre aisle toward the stairs must never snag on the stair side)
   // upper deck: stairwell is fenced on its left + front edges; go down only from the top (rear) end
   if (oy > uh * 0.45) {
     const wasIn = inS(ox) && oz >= S.z0 - 0.02;
     const nowIn = inS(p.cx) && p.cz >= S.z0 - 0.02;
     if (nowIn && !wasIn) {
       if (oz >= S.z1 - 0.1 && inS(ox)) { /* from the rear landing: ok */ }
-      else if (!inS(ox)) p.cx = S.x0 - 0.06; else p.cz = S.z0 - 0.03;
+      else if (!inS(ox)) { /* step onto the stairs straight from the upper-deck aisle across the left side: ok */ } else p.cz = S.z0 - 0.03;
     }
     if (wasIn && !inS(p.cx) && oz < S.z1 - 0.1) p.cx = S.x0 + 0.02;
     if (wasIn && p.cz < S.z0 - 0.02 && oz >= S.z0 - 0.02 && oz < S.z1 - 0.1) p.cz = S.z0 - 0.01;
