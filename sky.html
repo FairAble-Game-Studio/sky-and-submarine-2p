@@ -198,6 +198,13 @@ body.land #tutTitle{font-size:15.5px}body.land #tutText{font-size:12.5px}
 .pane.cabin .bt.fl,.pane.cabin .bt.wp{display:none!important}
 body.land .pane:not(.cabin) .bt[data-b=ej],body.split .pane:not(.cabin) .bt[data-b=ej]{left:160px;bottom:calc(var(--o) + 148px)}
 </style>
+<style id="hubSwitchCss">
+.hubSw{display:inline-flex;align-items:center;justify-content:center;gap:4px;font-family:inherit;font-weight:900;font-size:13px;line-height:1;color:#fff;text-decoration:none;background:linear-gradient(180deg,#ffb62e,#e07b00);border:2px solid #fff;border-radius:999px;padding:8px 13px;box-shadow:0 3px 0 #9a5200,0 5px 12px rgba(0,0,0,.35);cursor:pointer;white-space:nowrap;pointer-events:auto}
+.hubSw:active{transform:translateY(2px);box-shadow:0 1px 0 #9a5200}
+#hubSwMenu.hubSwInline{display:flex;align-self:flex-end;flex:0 0 auto;margin:-3px 0 -2px;padding:3px 12px;font-size:12px}
+#menu.hidden #hubSwMenu{display:none}#hubSwMenu.hubSwFixed{position:absolute;left:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:3}
+#hubSwPause{display:flex;width:100%;margin:0;padding:9px 13px;font-size:15px}
+</style>
 </head>
 <body>
 <canvas id="gl"></canvas>
@@ -1154,7 +1161,7 @@ function stepFly(p, h) {
     if (p.gnd) {
       if (tgt > p.spd) p.spd += Math.min(tgt - p.spd, A.acc * 1.5 * (0.62 + 0.38 * clamp(p.spd / Math.max(1, Math.max(42, A.v * 0.45)), 0, 1)) * h * (I.boost ? 1.5 : 1)); else p.spd -= Math.min(p.spd - tgt, (p.thr < 0.05 ? (W.siteAt(p.x, p.z) || {}).cv ? 60 : 24 : 9) * h); let rev = 0; if (p.thr < 0.02 && I.dn && p.spd < 1) rev = -5;
       p.yaw += I.x * h * (1.25 - clamp(p.spd / V, 0, 0.75)); const k = p.spd + rev, f = pl ? 1 : 1; p.vx = Math.sin(p.yaw) * k; p.vz = -Math.cos(p.yaw) * k; p.vy = 0; p.roll = lerp(p.roll, 0, h * 6);
-      const vr = Math.max(42, A.v * 0.45), agile = A.c === 1 || A.a >= 1.2, rotP = agile ? 0.24 : 0.2;
+      const vr = Math.max(42, A.v * 0.45), agile = A.c === 1 || A.a >= 1.2, rotP = agile ? 0.18 : 0.15;
       const pull = I.y > 0.12, autoR = (I.up || I.boost) && p.spd > vr * 1.15, rotating = p.spd >= vr && (pull || autoR);
       p.pitch = lerp(p.pitch, rotating ? rotP * clamp((p.spd - vr * 0.92) / (vr * 0.2), 0.35, 1) : 0, Math.min(1, h * (rotating ? 1.5 : 5))); // smooth nose-up rotation on the wheels
       if (p.spd > V * 0.35 && p.thr > 0.3 && !p.toRoll) { p.toRoll = 1; say(p, '🛫 เร่งเครื่องบนรันเวย์...', 1.6); }
@@ -1167,12 +1174,14 @@ function stepFly(p, h) {
       else { p.pitch = clamp(p.pitch + I.y * 1.1 * A.a * h - (Math.abs(p.roll) > 1.2 ? 0.2 * h : 0), -1.25, 1.25); p.roll = wrapA(p.roll + I.x * 2.0 * A.a * h); p.yaw += Math.sin(p.roll) * 0.9 * A.a * h; }
       const st = clamp((p.spd - A.v * 0.2) / (A.v * 0.09), 0, 1); let vy = lerp(-13, p.spd * Math.sin(p.pitch), st) - (p.thr < 0.12 && !I.boost ? 4 : 0); if (ez) { if (low2 < 26 && p.air > 1.5) vy = Math.max(vy, -1.6 - low2 * 0.32); if (p.y > CEIL - 120 && vy > 0) vy *= clamp((CEIL - p.y) / 120, 0, 1); } p.stall = !ez && st < 0.6;
       if (p.toCl) { // VG-27: silky initial climb, gentle diagonal like the AI airliners
-        const agile2 = A.c === 1 || A.a >= 1.2, maxP = agile2 ? 0.38 : 0.32, base = agile2 ? 0.25 : 0.21;
+        const agile2 = A.c === 1 || A.a >= 1.2, maxP = agile2 ? 0.24 : 0.2, base = agile2 ? 0.2 : 0.16;
         let want;
-        if (I.y > 0.12) want = Math.min(maxP, Math.max(base, I.y * 0.72)); else if (I.y < -0.12) want = Math.max(-0.2, I.y * 0.5); else if (low2 > 45 && !(I.up || I.boost)) want = 0.04; else want = base;
-        const rate = (agile2 ? 0.5 : 0.36) * h; p.pitch += clamp(want - p.pitch, -rate, rate);
+        if (I.y > 0.12) want = Math.min(maxP, Math.max(base, base + (I.y - 0.12) * 0.08)); else if (I.y < -0.12) want = Math.max(-0.2, I.y * 0.5); else if (low2 > 45 && !(I.up || I.boost)) want = 0.04; else want = base;
+        const kE = 1 - Math.exp(-h * 1.4); p.pitch += (want - p.pitch) * kE; // gentle exponential ease, no snap
         if (p.pitch > maxP) p.pitch = lerp(p.pitch, maxP, Math.min(1, h * 3));
-        vy = p.spd * Math.sin(Math.max(p.pitch, -0.2)); if (low2 < 3 && vy < 0.5) vy = 0.5;
+        vy = p.spd * Math.sin(Math.max(p.pitch, -0.2));
+        const vyCap = (agile2 ? 16 : 13) + clamp(low2 / 40, 0, 1) * (agile2 ? 6 : 5); // initial climb stays gentle (airliner ~10-15 m/s, fighter ~14-18)
+        if (vy > vyCap) vy = vyCap; if (low2 < 3 && vy < 0.5) vy = 0.5;
         if (!p.toUp && low2 > 8) { p.toUp = 1; say(p, '☁️ กำลังไต่ระดับความสูง!', 1.8, 'ok'); }
         if (low2 > 150 || p.air > 16 || (I.y < -0.12 && low2 > 20)) { p.toCl = 0; }
       }
@@ -1854,7 +1863,7 @@ function tutTick(dt) {
 
 // ======================= WALKABLE AIRPLANE CABIN (inCabin) + PARACHUTE EJECT =======================
 // The cabin lives in its own small scene, rendered instead of the world while the pilot walks inside.
-const CS = new THREE.Scene(); CS.background = new THREE.Color(0x0b1420);
+const CS = new THREE.Scene(); CS.background = null; // real live 3D world is rendered behind the cabin and shows through the open windows
 CS.add(new THREE.HemisphereLight(0xffffff, 0x8a8070, 2.3)); { const l = new THREE.DirectionalLight(0xfff4e0, 1.4); l.position.set(2, 6, -3); CS.add(l); const l2 = new THREE.DirectionalLight(0xdfeaff, 0.8); l2.position.set(-3, 4, 4); CS.add(l2); }
 const CABM = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
 const CABINS = [null, null];
@@ -1890,17 +1899,44 @@ function cabWinTex() { return canvasTex(256, 160, (g) => { const t = g.createLin
 function cabPanelTex() { return canvasTex(256, 128, (g) => { g.fillStyle = '#10161e'; g.fillRect(0, 0, 256, 128); const dial = (x, y, c) => { g.fillStyle = '#05080c'; g.beginPath(); g.arc(x, y, 22, 0, 7); g.fill(); g.strokeStyle = '#8a98a6'; g.lineWidth = 3; g.stroke(); g.strokeStyle = c; g.lineWidth = 4; g.beginPath(); g.arc(x, y, 16, 2.2, 5.4); g.stroke(); g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 9, y - 10); g.stroke(); };
   [[40, '#3ddc97'], [92, '#4fb4ff'], [164, '#ffb74d'], [216, '#ff6f61']].forEach((q, i) => dial(q[0], 46, q[1])); g.fillStyle = '#1d6fd1'; g.fillRect(112, 22, 32, 50); g.fillStyle = '#8a5a2c'; g.fillRect(112, 50, 32, 22);
   for (let i = 0; i < 12; i++) { g.fillStyle = ['#3ddc97', '#ffd54f', '#ff5252', '#4fb4ff'][i % 4]; g.fillRect(16 + i * 19, 92, 12, 8); } g.fillStyle = '#9fd2ff'; g.fillRect(16, 108, 224, 6); }); }
+const CABGLASS = new THREE.MeshBasicMaterial({ color: 0xd8f1ff, opacity: 0.12, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide });
+// side wall built from strips below / above the windows + pillars between them, leaving REAL open window cutouts
+function cabWallSide(m, x, za, zb, ya, yb, holes, col) {
+  const H = holes.slice().sort((a, b) => a.z - b.z); if (!H.length) { m.box(0.12, yb - ya, zb - za, x, (ya + yb) / 2, (za + zb) / 2, col); return; }
+  const wy0 = Math.min(...H.map((h) => h.y0)), wy1 = Math.max(...H.map((h) => h.y1));
+  if (wy0 > ya) m.box(0.12, wy0 - ya, zb - za, x, (ya + wy0) / 2, (za + zb) / 2, col);
+  if (yb > wy1) m.box(0.12, yb - wy1, zb - za, x, (wy1 + yb) / 2, (za + zb) / 2, col);
+  let cur = za; for (const h of H) { const a = h.z - h.hw, b = h.z + h.hw;
+    if (a > cur + 0.005) m.box(0.12, wy1 - wy0, a - cur, x, (wy0 + wy1) / 2, (cur + a) / 2, col);
+    if (h.y0 > wy0 + 0.005) m.box(0.12, h.y0 - wy0, b - a, x, (wy0 + h.y0) / 2, h.z, col);
+    if (wy1 > h.y1 + 0.005) m.box(0.12, wy1 - h.y1, b - a, x, (h.y1 + wy1) / 2, h.z, col);
+    cur = Math.max(cur, b); }
+  if (zb > cur + 0.005) m.box(0.12, wy1 - wy0, zb - cur, x, (wy0 + wy1) / 2, (cur + zb) / 2, col);
+}
+// thin window frame ring (border only, open in the middle so the live world shows through)
+const CABFRM = new THREE.MeshBasicMaterial({ color: 0xd6dde6, fog: false, side: THREE.DoubleSide });
+function cabFrame(g, x, y, z, w, h, axis) {
+  const t = 0.06, f = new THREE.Group(); f.position.set(x, y, z);
+  const mk = (a, b, px, py) => { const o = new THREE.Mesh(new THREE.PlaneGeometry(a, b), CABFRM); o.position.set(px, py, 0); f.add(o); };
+  mk(w + 2 * t, t, 0, h / 2 + t / 2); mk(w + 2 * t, t, 0, -h / 2 - t / 2); mk(t, h, -w / 2 - t / 2, 0); mk(t, h, w / 2 + t / 2, 0);
+  if (axis === 'x') f.rotation.y = Math.PI / 2; g.add(f);
+}
 function buildCabin(p, i) {
   const old = CABINS[i]; if (old) { CS.remove(old.g); old.g.traverse((o) => { if (o.geometry && o.geometry !== old.keep) o.geometry.dispose && 0; }); }
   const L = cabLayout(p), g = new THREE.Group(), m = new MB(), { hw, ht, z0, z1, zC0, zC1 } = L, len = z1 - z0, zc = (z0 + z1) / 2;
   const wallC = L.jet ? 0x6f7a72 : 0xf3efe6, ceilC = 0xfbf8f1, trim = L.jet ? 0x3d4740 : 0x2d6fc4;
+  const zCk = z0 + (zC0 - z0) * 0.55;
+  const wins = []; for (let z = zC0 + 0.55; z < zC1 - 0.1; z += L.pitch) wins.push(z); if (L.jet) wins.push(zCk);
   // shell
   m.box(hw * 2 + 0.2, 0.12, len + 0.2, 0, -0.06, zc, L.jet ? 0x3a4038 : 0x3b4a6b); m.box(0.7, 0.13, len, 0, 0.005, zc, L.jet ? 0x4a5246 : 0xb8323a);
-  for (const s of [-1, 1]) { m.box(0.12, ht, len, s * (hw + 0.06), ht / 2, zc, wallC); m.box(0.14, 0.16, len, s * (hw - 0.02), 0.08, zc, trim); m.box(0.03, 0.07, len, s * (hw - 0.01), ht * 0.42, zc, trim); }
+  for (const s of [-1, 1]) { cabWallSide(m, s * (hw + 0.06), z0, z1, 0, ht, wins.map((z) => ({ z, hw: 0.25, y0: 1.17, y1: 1.83 })), wallC); m.box(0.14, 0.16, len, s * (hw - 0.02), 0.08, zc, trim); m.box(0.03, 0.07, len, s * (hw - 0.01), ht * 0.42, zc, trim); }
   m.box(hw * 2 + 0.2, 0.12, len + 0.2, 0, ht + 0.06, zc, ceilC); m.box(0.5, 0.05, len - 0.4, 0, ht - 0.02, zc, 0xfff6d0);
-  m.box(hw * 2 + 0.2, ht + 0.2, 0.12, 0, ht / 2, z0 - 0.06, wallC); m.box(hw * 2 + 0.2, ht + 0.2, 0.12, 0, ht / 2, z1 + 0.06, wallC);
+  { const ww = hw * 1.5, wh = Math.min(0.95, ht - 1.2), wy = ht - 0.62, X0 = -hw - 0.1, X1 = hw + 0.1, yb = wy - wh / 2, yt = wy + wh / 2, zz = z0 - 0.06;
+    m.box(X1 - X0, yb - (-0.1), 0.12, 0, (-0.1 + yb) / 2, zz, wallC); m.box(X1 - X0, ht + 0.1 - yt, 0.12, 0, (yt + ht + 0.1) / 2, zz, wallC);
+    m.box(-ww / 2 - X0, yt - yb, 0.12, (X0 - ww / 2) / 2, wy, zz, wallC); m.box(X1 - ww / 2, yt - yb, 0.12, (X1 + ww / 2) / 2, wy, zz, wallC); }
+  m.box(hw * 2 + 0.2, ht + 0.2, 0.12, 0, ht / 2, z1 + 0.06, wallC);
   // cockpit: pilot seats, glowing dashboard, yoke, partition with open doorway
-  const zCk = z0 + (zC0 - z0) * 0.55, seatX = L.jet ? 0 : 0.42;
+  const seatX = L.jet ? 0 : 0.42;
   for (const x of L.jet ? [0] : [-seatX, seatX]) { m.box(0.62, 0.16, 0.6, x, 0.42, zCk + 0.1, 0x2b3240); m.box(0.62, 0.95, 0.16, x, 0.92, zCk + 0.42, 0x2b3240); m.box(0.4, 0.2, 0.12, x, 1.48, zCk + 0.42, 0x3c4658); }
   m.box(hw * 1.7, 0.62, 0.55, 0, 0.62, z0 + 0.32, 0x232a33); m.box(hw * 1.7, 0.08, 0.7, 0, 0.96, z0 + 0.36, 0x171c22);
   for (const x of L.jet ? [0] : [-seatX]) { m.cyl(0.035, 0.035, 0.42, x, 0.95, zCk - 0.42, 0x0e1115); m.box(0.38, 0.06, 0.06, x, 1.17, zCk - 0.42, 0x0e1115); }
@@ -1920,13 +1956,11 @@ function buildCabin(p, i) {
   g.add(m.mesh(CABM));
   // dashboard screen (glowing) + front windshield
   const pn = new THREE.Mesh(new THREE.PlaneGeometry(hw * 1.55, 0.5), new THREE.MeshBasicMaterial({ map: cabPanelTex(), fog: false })); pn.position.set(0, 1.02, z0 + 0.6); pn.rotation.x = -0.95; g.add(pn);
-  const wt = cabWinTex(), wm = new THREE.MeshBasicMaterial({ map: wt, fog: false });
-  const fw = new THREE.Mesh(new THREE.PlaneGeometry(hw * 1.5, Math.min(0.95, ht - 1.2)), wm); fw.position.set(0, ht - 0.62, z0 + 0.02); g.add(fw);
+  const wt = null, wm = CABGLASS; // real see-through glass (no cartoon cloud sticker)
+  const fw = new THREE.Mesh(new THREE.PlaneGeometry(hw * 1.5, Math.min(0.95, ht - 1.2)), wm); fw.position.set(0, ht - 0.62, z0 + 0.02); g.add(fw); cabFrame(g, 0, ht - 0.62, z0 + 0.0, hw * 1.5, Math.min(0.95, ht - 1.2), 'z');
   // side windows
-  const wins = []; for (let z = zC0 + 0.55; z < zC1 - 0.1; z += L.pitch) wins.push(z); if (L.jet) wins.push(zCk);
   const wg = new THREE.PlaneGeometry(0.5, 0.66), fg = new THREE.PlaneGeometry(0.62, 0.78);
-  for (const z of wins) for (const s of [-1, 1]) { const w = new THREE.Mesh(wg, wm); w.position.set(s * (hw - 0.005), 1.5, z); w.rotation.y = -s * Math.PI / 2; g.add(w);
-    const f = new THREE.Mesh(fg, bmat(0xd6dde6)); f.position.set(s * (hw + 0.03), 1.5, z); f.rotation.y = -s * Math.PI / 2; f.renderOrder = -1; g.add(f); }
+  for (const z of wins) for (const s of [-1, 1]) { const w = new THREE.Mesh(wg, wm); w.position.set(s * (hw - 0.005), 1.5, z); w.rotation.y = -s * Math.PI / 2; g.add(w); cabFrame(g, s * (hw - 0.004), 1.5, z, 0.5, 0.66, 'x'); }
   // ceiling lights
   for (let z = zC0 + 0.4; z < z1 - 0.3; z += 1.6) { const l = new THREE.Mesh(gget('cabl', () => new THREE.SphereGeometry(0.11, 10, 8)), bmat(0xfff3c4)); l.position.set(0, ht - 0.06, z); l.scale.set(1, 0.45, 1.6); g.add(l); }
   // people: co-pilot / pilot seat buddy, flight attendant, seated passengers (filled per frame)
@@ -1950,7 +1984,8 @@ function buildUpperDeck(g, L, p, wm) {
   slab(-hw - 0.1, S.x0, S.z0, S.z1);
   slab(-hw - 0.1, hw + 0.1, S.z1, z1 + 0.1);
   m.box(hw * 2 - 0.6, 0.02, Math.max(0.5, S.z0 - zC0 - 0.2), -0.3, uh + 0.006, (zC0 + S.z0) / 2 - 0.1, 0x8e2438);
-  for (const s of [-1, 1]) { m.box(0.12, top - uh, len, s * (hw + 0.06), (uh + top) / 2, zc, wallC); m.box(0.03, 0.07, len, s * (hw - 0.01), uh + 1.0, zc, gold); m.box(0.14, 0.1, len, s * (hw - 0.02), uh + 0.05, zc, purple); }
+  const winsU = []; for (let z = zC0 + 0.5; z < zC1 + 0.6 && z < z1 - 0.3; z += 0.98) winsU.push(z);
+  for (const s of [-1, 1]) { cabWallSide(m, s * (hw + 0.06), z0, z1, uh, top, winsU.map((z) => ({ z, hw: 0.23, y0: uh + 1.15, y1: uh + 1.75 })), wallC); m.box(0.03, 0.07, len, s * (hw - 0.01), uh + 1.0, zc, gold); m.box(0.14, 0.1, len, s * (hw - 0.02), uh + 0.05, zc, purple); }
   m.box(hw * 2 + 0.2, 0.12, len + 0.2, 0, top + 0.06, zc, 0xfbf8f1); m.box(0.5, 0.05, len - 0.4, 0, top - 0.02, zc, 0xffe9a8);
   for (const zz of [z0 - 0.06, z1 + 0.06]) m.box(hw * 2 + 0.2, top - ht + 0.1, 0.12, 0, (ht + top) / 2, zz, wallC);
   L.seats.forEach((q, k) => { if (!q.up) return; const c = k % 2 ? gold : purple, d = k % 2 ? 0xf2c94c : 0x8e5bd6;
@@ -1974,10 +2009,9 @@ function buildUpperDeck(g, L, p, wm) {
   m.box(hw - S.x0 + 0.06, 0.07, 0.07, (S.x0 + hw) / 2, uh + 0.92, S.z0 - 0.04, gold);
   g.add(m.mesh(CABM));
   const wg = new THREE.PlaneGeometry(0.46, 0.6), fg = new THREE.PlaneGeometry(0.58, 0.72);
-  for (let z = zC0 + 0.5; z < zC1 + 0.6 && z < z1 - 0.3; z += 0.98) for (const s of [-1, 1]) { const w = new THREE.Mesh(wg, wm); w.position.set(s * (hw - 0.005), uh + 1.45, z); w.rotation.y = -s * Math.PI / 2; g.add(w);
-    const f = new THREE.Mesh(fg, bmat(0xd6dde6)); f.position.set(s * (hw + 0.03), uh + 1.45, z); f.rotation.y = -s * Math.PI / 2; f.renderOrder = -1; g.add(f); }
+  for (const z of winsU) for (const s of [-1, 1]) { const w = new THREE.Mesh(wg, wm); w.position.set(s * (hw - 0.005), uh + 1.45, z); w.rotation.y = -s * Math.PI / 2; g.add(w); cabFrame(g, s * (hw - 0.004), uh + 1.45, z, 0.46, 0.6, 'x'); }
   for (let z = zC0 + 0.4; z < z1 - 0.3; z += 1.6) { const l = new THREE.Mesh(gget('cabl', () => new THREE.SphereGeometry(0.11, 10, 8)), bmat(0xffe7a8)); l.position.set(0, top - 0.06, z); l.scale.set(1, 0.45, 1.6); g.add(l); }
-  let k = 0; for (const q of L.seats) { if (!q.up) continue; if (k % 3 !== 2) { const o = new THREE.Mesh(personGeo((k * 3 + 2) % 10, 5), VMAT); o.position.set(q.x, uh, q.z + 0.02); g.add(o); } k++; }
+  let k = 0; for (const q of L.seats) { if (!q.up) continue; if (k % 3 !== 2) { const o = new THREE.Mesh(personGeo((k * 3 + 2) % 10, 5), VMAT); o.position.set(q.x, uh, q.z + 0.02); o.userData.seat = L.seats.indexOf(q); g.add(o); (g.userData.upPax = g.userData.upPax || []).push(o); } k++; }
   const mkSign = (txt, bg) => new THREE.Sprite(new THREE.SpriteMaterial({ map: canvasTex(256, 64, (c) => { c.fillStyle = bg; c.beginPath(); c.roundRect(4, 4, 248, 56, 16); c.fill(); c.fillStyle = '#fff'; c.font = '900 28px Tahoma,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, 128, 33); }), transparent: true, depthTest: true, fog: false }));
   const s1 = mkSign('🪜 บันไดขึ้นชั้น 2', '#b8860b'); s1.position.set(sx, 2.35, S.z0 - 0.15); s1.scale.set(1.3, 0.32, 1); g.add(s1);
   const s2 = mkSign('🥂 ชั้น 2 · VIP Lounge', '#6d3fb5'); s2.position.set(0, top - 0.35, z0 + 0.12); s2.scale.set(1.6, 0.4, 1); g.add(s2);
@@ -2107,12 +2141,28 @@ function cabinUpdate(C, p, dt) {
   else { w.root.position.set(p.cx, p.cy || 0, p.cz); w.root.rotation.y = -p.cyaw; w.cph = (w.cph || 0) + (p.csp || 0) * dt * 2.2; const a = p.cg ? Math.sin(w.cph) * Math.min(1, (p.csp || 0) / 2.2) * 0.8 : 0.4; w.legs[0].rotation.x = a; w.legs[1].rotation.x = -a; }
   w.gun.visible = false; w.crown.visible = !!p.sv.crown; w.jet.visible = false;
   for (const h of C.hearts) if (h.t > 0) { h.t -= dt; h.s.position.y += dt * 0.5; h.s.material.opacity = clamp(h.t / 0.6, 0, 1); h.s.scale.setScalar(0.55); if (h.t <= 0) h.s.visible = false; }
-  C.wt.offset.x = (C.wt.offset.x + dt * (p.gnd ? 0.005 : 0.06)) % 1;
+  if (C.wt) C.wt.offset.x = (C.wt.offset.x + dt * (p.gnd ? 0.005 : 0.06)) % 1;
+}
+const CABWC = new THREE.PerspectiveCamera(70, 1, 0.3, 9000), _cq = new THREE.Quaternion(), _cv = new THREE.Vector3();
+// Pass 1: the REAL live 3D world outside, seen from inside the aircraft with the aircraft's real position + orientation
+function cabWorldPass(C, p, x, y, w, h) {
+  const host = (typeof riding === 'function' && riding(p) && rideHost(p)) || p, rc = (typeof rideCraft === 'function' && riding(p)) ? rideCraft(host) : null, hc = rc || host;
+  const c = C.cam, wc = CABWC; wc.fov = c.fov; wc.aspect = c.aspect; wc.updateProjectionMatrix();
+  const pit = rc ? rc.pitch || 0 : host.foot ? 0 : hc.pitch || 0, rol = rc ? rc.roll || 0 : host.foot ? 0 : hc.roll || 0;
+  _cq.setFromEuler(new THREE.Euler(pit, -(hc.yaw || 0), -rol, 'YXZ'));
+  _cv.copy(c.position); _cv.x *= 1.6; _cv.z *= 1.6; _cv.y += 0.6; _cv.applyQuaternion(_cq);
+  wc.position.set(hc.x + _cv.x, hc.y + _cv.y, hc.z + _cv.z); wc.quaternion.copy(_cq).multiply(c.quaternion); wc.updateMatrixWorld();
+  W.viewFrom(wc.position);
+  const hid = []; for (const o of G.P) { if (o.M && o.M.root.visible && (o === host || Math.hypot(o.x - hc.x, o.y - hc.y, o.z - hc.z) < 14)) { hid.push(o.M.root); o.M.root.visible = false; } if (o.sh && o.sh.visible && o === host) { hid.push(o.sh); o.sh.visible = false; } if (o.W && o.W.root.visible && (o === host || (typeof riding === 'function' && riding(o)))) { hid.push(o.W.root); o.W.root.visible = false; } }
+  for (const k in BEAC) BEAC[k].visible = false;
+  renderer.setViewport(x, y, w, h); renderer.setScissor(x, y, w, h); renderer.render(scene, wc);
+  for (const o of hid) o.visible = true;
 }
 function drawCabin(p, x, y, w, h, dt, flip) {
   const C = cabOf(p); cabinUpdate(C, p, dt); const c = C.cam; cabinCam(c, p, w / h, dt); if (flip) c.rotateZ(Math.PI);
-  for (const o of CABINS) if (o) o.g.visible = o === C; CS.background.setHex(W && W.def ? W.def.sky[1] : 0xbfe6ff);
-  renderer.setViewport(x, y, w, h); renderer.setScissor(x, y, w, h); renderer.render(CS, c);
+  for (const o of CABINS) if (o) o.g.visible = o === C; CS.background = null;
+  cabWorldPass(C, p, x, y, w, h);
+  const ac0 = renderer.autoClear; renderer.autoClear = false; renderer.clearDepth(); renderer.render(CS, c); renderer.autoClear = ac0;
 }
 
 // ======================= TEAM PvP (🔵 ทีมฟ้า vs 🔴 ทีมแดง / 🤝 ร่วมมือ) =======================
@@ -2294,11 +2344,26 @@ function rideTick() {
 }
 // cabin of the host's aircraft for riders; show friends riding along
 { const _cabOf = cabOf; cabOf = function (p) { const h = rideHost(p); if (!h) return _cabOf(p); const i = Math.max(0, locals().indexOf(p)); let C = CABINS[i]; if (!C || C.ac !== h.ac || C.pl !== p.pl) C = buildCabin({ A: h.A, ac: h.ac, pl: p.pl, slot: p.slot }, i); return C; }; }
+function rideBadge(slot) { const t = canvasTex(128, 64, (g) => { g.fillStyle = (typeof SLOTCSS !== 'undefined' && SLOTCSS[slot]) || '#ff8a00'; g.beginPath(); g.roundRect(8, 6, 112, 40, 14); g.fill(); g.lineWidth = 4; g.strokeStyle = '#fff'; g.stroke(); g.fillStyle = '#fff'; g.font = '900 32px Tahoma,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('P' + (slot + 1), 64, 27); }); const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, sizeAttenuation: false, depthTest: false, fog: false, transparent: true })); sp.scale.set(0.11, 0.055, 1); sp.renderOrder = 30; sp.position.set(0, 2.75, 0); return sp; }
+function rideFriendW(C, k, q) {
+  let w = C.frW[k]; const pl = q.pl | 0;
+  if (w && w.fpl !== pl) { C.g.remove(w.root); w = null; }
+  if (!w) { w = makeWalker(pl); w.fpl = pl; w.root.scale.setScalar(0.6); w.gun.visible = false; w.jet.visible = false; w.badge = rideBadge(q.slot); w.bslot = q.slot; w.root.add(w.badge); C.g.add(w.root); C.frW[k] = w; }
+  if (w.bslot !== q.slot) { w.root.remove(w.badge); w.badge = rideBadge(q.slot); w.bslot = q.slot; w.root.add(w.badge); }
+  w.crown.visible = !!(q.sv && q.sv.crown); return w;
+}
 { const _cu = cabinUpdate; cabinUpdate = function (C, p, dt) {
-  _cu(C, p, dt); const owner = riding(p) ? rideHost(p) : p; const fr = owner ? G.P.filter((q) => q !== p && riding(q) && q.ride === owner.slot && !(q.dead > 0)) : [];
-  if (!C.frW) C.frW = []; while (C.frW.length < fr.length) { const w = makeWalker(0); w.root.scale.setScalar(0.6); C.g.add(w.root); C.frW.push(w); }
-  C.frW.forEach((w, k) => { const q = fr[k]; w.root.visible = !!q && !(q.sit >= 0); if (!q || q.sit >= 0) return; const L = C.L; w.root.position.set(clamp(q.cx || 0, -L.hw + 0.3, L.hw - 0.3), q.cy || 0, clamp(q.cz == null ? L.zC0 + 2 : q.cz, L.z0 + 1, L.z1 - 0.3)); w.root.rotation.y = -(q.cyaw || 0); });
-  if (owner) { const n = Math.min(owner.pax.length, C.L.seats.length); C.pax.forEach((o, k) => { if (k < n && !(owner.sit === k && owner === p)) o.visible = true; }); }
+  _cu(C, p, dt); const owner = riding(p) ? rideHost(p) : p;
+  // friends riding this aircraft + the pilot/owner themselves when they walk into the cabin (mutual visibility)
+  const fr = owner ? G.P.filter((q) => q !== p && !(q.dead > 0) && ((riding(q) && q.ride === owner.slot) || (q === owner && q.inCabin && !riding(q)))) : [];
+  if (!C.frW) C.frW = []; while (C.frW.length < fr.length) C.frW.push(null);
+  const taken = new Set(); if (p.sit >= 0) taken.add(p.sit); if (owner && owner !== p && owner.sit >= 0 && owner.inCabin) taken.add(owner.sit);
+  C.frW.forEach((w0, k) => { const q = fr[k]; if (!q) { if (w0) w0.root.visible = false; return; } const w = rideFriendW(C, k, q), L = C.L;
+    w.root.visible = true; const st = q.sit == null ? -1 : q.sit, sq = st >= 0 ? L.seats[st] : null;
+    if (sq) { taken.add(st); w.root.position.set(sq.x + (sq.x > 0 ? -0.55 : 0.55), (sq.y || 0) + 0.15, sq.z + 0.02); w.root.rotation.y = 0; w.legs[0].rotation.x = w.legs[1].rotation.x = -1.45; w.body.position.y = 0; }
+    else { w.root.position.set(clamp(q.cx || 0, -L.hw + 0.3, L.hw - 0.3), q.cy || 0, clamp(q.cz == null ? L.zC0 + 2 : q.cz, L.z0 + 1, L.z1 - 0.3)); w.root.rotation.y = -(q.cyaw || 0); w.legs[0].rotation.x = w.legs[1].rotation.x = 0; } });
+  if (owner) { const n = Math.min(owner.pax.length, C.L.seats.length); C.pax.forEach((o, k) => { o.visible = k < n && !taken.has(k) && !(C.L.seats[k].up && k >= n); });
+    for (const o of C.g.userData.upPax || []) if (taken.has(o.userData.seat)) o.visible = false; else o.visible = true; }
 }; }
 { const _sv = syncVis; syncVis = function (p, dt) { _sv(p, dt); if (riding(p)) { p.W.root.visible = false; p.sh2.visible = false; } }; }
 { const _pc = placeCam; placeCam = function (c, p, asp, dt, flip) {
@@ -2308,8 +2373,8 @@ function rideTick() {
   if (riding(p)) { const n = Math.ceil(dt / 0.021), h = dt / n; if (!(p.dead > 0)) for (let k = 0; k < n; k++) stepCabin(p, h); rideFollow(p); around(p, dt); if (p.fla > 0) p.fla -= dt; return; } _sl(p, dt); }; }
 { const _ss = sendState; sendState = function (p) { _ss(p); }; }
 // piggyback ride state onto outgoing state packets
-{ const _ns = netSend; netSend = function (m) { if (m && m.t === 's') { const p = G.P.find((q) => q.local && q.slot === m.s); if (p) { m.rd = riding(p) ? p.ride : -1; if (riding(p)) { m.cx = r2(p.cx || 0); m.cz = r2(p.cz || 0); m.st = p.sit == null ? -1 : p.sit; } } } return _ns(m); }; }
-{ const _rx = rxState; rxState = function (p, m, at) { _rx(p, m, at); p.ride = m.rd == null ? -1 : m.rd | 0; if (riding(p)) { if (Number.isFinite(m.cx)) p.cx = m.cx; if (Number.isFinite(m.cz)) p.cz = m.cz; p.sit = m.st == null ? -1 : m.st; } }; }
+{ const _ns = netSend; netSend = function (m) { if (m && m.t === 's') { const p = G.P.find((q) => q.local && q.slot === m.s); if (p) { m.rd = riding(p) ? p.ride : -1; m.ic = p.inCabin ? 1 : 0; if (riding(p) || p.inCabin) { m.cx = r2(p.cx || 0); m.cy = r2(p.cy || 0); m.cz = r2(p.cz || 0); m.cyw = r2(p.cyaw || 0); m.st = p.sit == null ? -1 : p.sit; } } } return _ns(m); }; }
+{ const _rx = rxState; rxState = function (p, m, at) { _rx(p, m, at); p.ride = m.rd == null ? -1 : m.rd | 0; if (m.ic != null) p.inCabin = !!m.ic; else if (riding(p)) p.inCabin = true; if (riding(p) || p.inCabin) { if (Number.isFinite(m.cx)) p.cx = m.cx; if (Number.isFinite(m.cy)) p.cy = m.cy; if (Number.isFinite(m.cz)) p.cz = m.cz; if (Number.isFinite(m.cyw)) p.cyaw = m.cyw; p.sit = m.st == null ? -1 : m.st; } }; }
 // ---- buttons + badges ----
 function rideMk(P, cls, css) { let b = P.d.querySelector('.' + cls); if (!b) { b = document.createElement('button'); b.className = cls; b.style.cssText = 'position:absolute;z-index:7;font:900 15px Tahoma,sans-serif;color:#fff;border:3px solid #fff;border-radius:14px;padding:8px 12px;pointer-events:auto;touch-action:none;' + css; b.addEventListener('pointerdown', (ev) => { ev.preventDefault(); ev.stopPropagation(); const p = locals()[P.i]; if (!p || G.paused) return; if (cls === 'rideGo') rideBoard(p); else if (cls === 'rideExit') rideLeave(p); else if (cls === 'rideView') { p.rideOut = !p.rideOut; p.camOk = false; } }); P.d.appendChild(b); } return b; }
 function rideHud() {
@@ -2330,7 +2395,7 @@ function rideHud() {
 }
 { const _hd = hud; hud = function (P, p) { _hd(P, p); }; }
 setInterval(rideHud, 60);
-setTimeout(() => { if (window.__sky) Object.assign(window.__sky, { rideTarget, rideBoard, rideLeave, rideHost, riding }); }, 0);
+setTimeout(() => { if (window.__sky) Object.assign(window.__sky, { rideTarget, rideBoard, rideLeave, rideHost, riding, CABINS, locals, enterCabin, cabSeat, cabDeck }); }, 0);
 
 // ======================= VG-19 FX: shockwaves, camera shake, boost VFX, contrails, fireworks, fanfares (lightweight, pooled) =======================
 const FX = { rings: [], fw: [], lines: null, lineP: null, trails: new Map(), t: 0, sonic: new WeakMap(), boostWas: new WeakMap() };
@@ -3075,20 +3140,14 @@ if (location.protocol !== 'file:') { $('mf').href = 'manifest.json'; if ('servic
 requestAnimationFrame(frame);
 window.__sky = { onCapture, pickLock, fireMissile, nukeBoom, TUT, tutNext, startTutorial, NKF, G, S, NET, PANES, LOG, AIR, PIL, MAPS, BL, MS, cams, renderer, spawnAt, setCraft, killEn, setGm, navOf, useOf, boardable, startGame, makeRoom, joinRoom, hostStart, goMenu, refit, ER: [], get EN() { return EN; }, get W() { return W; }, get SPARE() { return SPARE; }, get thumbs() { return thI; }, st: () => G.P.map((p) => ({ slot: p.slot, cab: !!p.inCabin, ap: !!p.ap, sit: p.sit == null ? -1 : p.sit, chute: !!p.chute, cx: p.cx, cz: p.cz, cabPax: p.inCabin ? cabSeatedIdx(p) : 0, ac: p.ac, foot: p.foot, x: p.x, y: p.y, z: p.z, vx: p.vx, vy: p.vy, vz: p.vz, yaw: p.yaw, camYaw: p.camYaw, pitch: p.pitch, roll: p.roll, spd: p.spd, thr: p.thr, gnd: p.gnd, agl: p.agl, hp: p.hp, fuel: p.fuel, pax: p.pax.length, fol: p.fol.length, score: p.score, kills: p.kills, deliv: p.deliv, caps: p.caps, am: p.am, amF: p.amF, mi: p.mi, nk: p.nk, co: p.sv.co, shop: p.shop, dead: p.dead, msg: p.msgT > 0 ? p.msg : '' })) };
 </script>
-<style id="hubSwitchCss">
-.hubSw{display:inline-flex;align-items:center;justify-content:center;gap:4px;font-family:inherit;font-weight:900;font-size:13px;line-height:1;color:#fff;text-decoration:none;background:linear-gradient(180deg,#ffb62e,#e07b00);border:2px solid #fff;border-radius:999px;padding:8px 13px;box-shadow:0 3px 0 #9a5200,0 5px 12px rgba(0,0,0,.35);cursor:pointer;white-space:nowrap;pointer-events:auto}
-.hubSw:active{transform:translateY(2px);box-shadow:0 1px 0 #9a5200}
-#hubSwMenu.hubSwInline{display:flex;align-self:flex-end;flex:0 0 auto;margin:-3px 0 -2px;padding:3px 12px;font-size:12px}
-#menu.hidden #hubSwMenu{display:none}#hubSwMenu.hubSwFixed{position:absolute;left:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:3}
-#hubSwPause{display:flex;width:100%;margin:0;padding:9px 13px;font-size:15px}
-</style>
 <script id="hubSwitchJs">
 (function(){
   function mk(id){ var a=document.createElement('a'); a.id=id; a.className='hubSw'; a.href='./index.html'; a.textContent='🏠 สลับเกม'; a.setAttribute('aria-label','สลับเกม กลับหน้าเลือกเกม · Switch game'); a.title='กลับหน้าเลือกเกม · Switch game'; return a; }
   var m=document.getElementById('panel')||document.getElementById('menu'); if(m && !document.getElementById('hubSwMenu')){ var a=mk('hubSwMenu'); a.id='hubSwMenu'; a.className='hubSw hubSwInline'; m.insertBefore(a, m.firstChild); }
   var p=document.getElementById('pMenu'); if(p && !document.getElementById('hubSwPause')) p.parentElement.insertBefore(mk('hubSwPause'), p.parentElement.querySelector('h2').nextSibling);
 })();
-</script></body>
+</script>
+</body>
 </html>
 
 // ======================= FRIEND BOARDING: ride another real player's airplane (p.ride = host slot) =======================
@@ -3126,11 +3185,26 @@ function rideTick() {
 }
 // cabin of the host's aircraft for riders; show friends riding along
 { const _cabOf = cabOf; cabOf = function (p) { const h = rideHost(p); if (!h) return _cabOf(p); const i = Math.max(0, locals().indexOf(p)); let C = CABINS[i]; if (!C || C.ac !== h.ac || C.pl !== p.pl) C = buildCabin({ A: h.A, ac: h.ac, pl: p.pl, slot: p.slot }, i); return C; }; }
+function rideBadge(slot) { const t = canvasTex(128, 64, (g) => { g.fillStyle = (typeof SLOTCSS !== 'undefined' && SLOTCSS[slot]) || '#ff8a00'; g.beginPath(); g.roundRect(8, 6, 112, 40, 14); g.fill(); g.lineWidth = 4; g.strokeStyle = '#fff'; g.stroke(); g.fillStyle = '#fff'; g.font = '900 32px Tahoma,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('P' + (slot + 1), 64, 27); }); const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, sizeAttenuation: false, depthTest: false, fog: false, transparent: true })); sp.scale.set(0.11, 0.055, 1); sp.renderOrder = 30; sp.position.set(0, 2.75, 0); return sp; }
+function rideFriendW(C, k, q) {
+  let w = C.frW[k]; const pl = q.pl | 0;
+  if (w && w.fpl !== pl) { C.g.remove(w.root); w = null; }
+  if (!w) { w = makeWalker(pl); w.fpl = pl; w.root.scale.setScalar(0.6); w.gun.visible = false; w.jet.visible = false; w.badge = rideBadge(q.slot); w.bslot = q.slot; w.root.add(w.badge); C.g.add(w.root); C.frW[k] = w; }
+  if (w.bslot !== q.slot) { w.root.remove(w.badge); w.badge = rideBadge(q.slot); w.bslot = q.slot; w.root.add(w.badge); }
+  w.crown.visible = !!(q.sv && q.sv.crown); return w;
+}
 { const _cu = cabinUpdate; cabinUpdate = function (C, p, dt) {
-  _cu(C, p, dt); const owner = riding(p) ? rideHost(p) : p; const fr = owner ? G.P.filter((q) => q !== p && riding(q) && q.ride === owner.slot && !(q.dead > 0)) : [];
-  if (!C.frW) C.frW = []; while (C.frW.length < fr.length) { const w = makeWalker(0); w.root.scale.setScalar(0.6); C.g.add(w.root); C.frW.push(w); }
-  C.frW.forEach((w, k) => { const q = fr[k]; w.root.visible = !!q && !(q.sit >= 0); if (!q || q.sit >= 0) return; const L = C.L; w.root.position.set(clamp(q.cx || 0, -L.hw + 0.3, L.hw - 0.3), q.cy || 0, clamp(q.cz == null ? L.zC0 + 2 : q.cz, L.z0 + 1, L.z1 - 0.3)); w.root.rotation.y = -(q.cyaw || 0); });
-  if (owner) { const n = Math.min(owner.pax.length, C.L.seats.length); C.pax.forEach((o, k) => { if (k < n && !(owner.sit === k && owner === p)) o.visible = true; }); }
+  _cu(C, p, dt); const owner = riding(p) ? rideHost(p) : p;
+  // friends riding this aircraft + the pilot/owner themselves when they walk into the cabin (mutual visibility)
+  const fr = owner ? G.P.filter((q) => q !== p && !(q.dead > 0) && ((riding(q) && q.ride === owner.slot) || (q === owner && q.inCabin && !riding(q)))) : [];
+  if (!C.frW) C.frW = []; while (C.frW.length < fr.length) C.frW.push(null);
+  const taken = new Set(); if (p.sit >= 0) taken.add(p.sit); if (owner && owner !== p && owner.sit >= 0 && owner.inCabin) taken.add(owner.sit);
+  C.frW.forEach((w0, k) => { const q = fr[k]; if (!q) { if (w0) w0.root.visible = false; return; } const w = rideFriendW(C, k, q), L = C.L;
+    w.root.visible = true; const st = q.sit == null ? -1 : q.sit, sq = st >= 0 ? L.seats[st] : null;
+    if (sq) { taken.add(st); w.root.position.set(sq.x + (sq.x > 0 ? -0.55 : 0.55), (sq.y || 0) + 0.15, sq.z + 0.02); w.root.rotation.y = 0; w.legs[0].rotation.x = w.legs[1].rotation.x = -1.45; w.body.position.y = 0; }
+    else { w.root.position.set(clamp(q.cx || 0, -L.hw + 0.3, L.hw - 0.3), q.cy || 0, clamp(q.cz == null ? L.zC0 + 2 : q.cz, L.z0 + 1, L.z1 - 0.3)); w.root.rotation.y = -(q.cyaw || 0); w.legs[0].rotation.x = w.legs[1].rotation.x = 0; } });
+  if (owner) { const n = Math.min(owner.pax.length, C.L.seats.length); C.pax.forEach((o, k) => { o.visible = k < n && !taken.has(k) && !(C.L.seats[k].up && k >= n); });
+    for (const o of C.g.userData.upPax || []) if (taken.has(o.userData.seat)) o.visible = false; else o.visible = true; }
 }; }
 { const _sv = syncVis; syncVis = function (p, dt) { _sv(p, dt); if (riding(p)) { p.W.root.visible = false; p.sh2.visible = false; } }; }
 { const _pc = placeCam; placeCam = function (c, p, asp, dt, flip) {
@@ -3140,8 +3214,8 @@ function rideTick() {
   if (riding(p)) { const n = Math.ceil(dt / 0.021), h = dt / n; if (!(p.dead > 0)) for (let k = 0; k < n; k++) stepCabin(p, h); rideFollow(p); around(p, dt); if (p.fla > 0) p.fla -= dt; return; } _sl(p, dt); }; }
 { const _ss = sendState; sendState = function (p) { _ss(p); }; }
 // piggyback ride state onto outgoing state packets
-{ const _ns = netSend; netSend = function (m) { if (m && m.t === 's') { const p = G.P.find((q) => q.local && q.slot === m.s); if (p) { m.rd = riding(p) ? p.ride : -1; if (riding(p)) { m.cx = r2(p.cx || 0); m.cz = r2(p.cz || 0); m.st = p.sit == null ? -1 : p.sit; } } } return _ns(m); }; }
-{ const _rx = rxState; rxState = function (p, m, at) { _rx(p, m, at); p.ride = m.rd == null ? -1 : m.rd | 0; if (riding(p)) { if (Number.isFinite(m.cx)) p.cx = m.cx; if (Number.isFinite(m.cz)) p.cz = m.cz; p.sit = m.st == null ? -1 : m.st; } }; }
+{ const _ns = netSend; netSend = function (m) { if (m && m.t === 's') { const p = G.P.find((q) => q.local && q.slot === m.s); if (p) { m.rd = riding(p) ? p.ride : -1; m.ic = p.inCabin ? 1 : 0; if (riding(p) || p.inCabin) { m.cx = r2(p.cx || 0); m.cy = r2(p.cy || 0); m.cz = r2(p.cz || 0); m.cyw = r2(p.cyaw || 0); m.st = p.sit == null ? -1 : p.sit; } } } return _ns(m); }; }
+{ const _rx = rxState; rxState = function (p, m, at) { _rx(p, m, at); p.ride = m.rd == null ? -1 : m.rd | 0; if (m.ic != null) p.inCabin = !!m.ic; else if (riding(p)) p.inCabin = true; if (riding(p) || p.inCabin) { if (Number.isFinite(m.cx)) p.cx = m.cx; if (Number.isFinite(m.cy)) p.cy = m.cy; if (Number.isFinite(m.cz)) p.cz = m.cz; if (Number.isFinite(m.cyw)) p.cyaw = m.cyw; p.sit = m.st == null ? -1 : m.st; } }; }
 // ---- buttons + badges ----
 function rideMk(P, cls, css) { let b = P.d.querySelector('.' + cls); if (!b) { b = document.createElement('button'); b.className = cls; b.style.cssText = 'position:absolute;z-index:7;font:900 15px Tahoma,sans-serif;color:#fff;border:3px solid #fff;border-radius:14px;padding:8px 12px;pointer-events:auto;touch-action:none;' + css; b.addEventListener('pointerdown', (ev) => { ev.preventDefault(); ev.stopPropagation(); const p = locals()[P.i]; if (!p || G.paused) return; if (cls === 'rideGo') rideBoard(p); else if (cls === 'rideExit') rideLeave(p); else if (cls === 'rideView') { p.rideOut = !p.rideOut; p.camOk = false; } }); P.d.appendChild(b); } return b; }
 function rideHud() {
@@ -3162,4 +3236,4 @@ function rideHud() {
 }
 { const _hd = hud; hud = function (P, p) { _hd(P, p); }; }
 setInterval(rideHud, 60);
-setTimeout(() => { if (window.__sky) Object.assign(window.__sky, { rideTarget, rideBoard, rideLeave, rideHost, riding }); }, 0);
+setTimeout(() => { if (window.__sky) Object.assign(window.__sky, { rideTarget, rideBoard, rideLeave, rideHost, riding, CABINS, locals, enterCabin, cabSeat, cabDeck }); }, 0);
